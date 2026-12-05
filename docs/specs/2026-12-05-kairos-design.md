@@ -44,7 +44,7 @@ Kairos 是生态中的第三个 agent。但第三个 agent 带来一个现实问
 **一个连贯的产品**，而非三个割裂的功能：
 
 - **个性化 ambient 伴侣（见证者）**：ambient 观察，懂你的状态，提供个性化。
-- **语音前台**：voice-first 交互——**直接复用 voice-pipeline，不重建语音栈**。
+- **语音前台**：voice-first 交互——**直接复用 tts-server（"agent 的嘴"，Qwen3-TTS 轻量本地 TTS），不重建语音栈**。
 - **被研究的主动性**：由"何时开口"研究驱动的主动行为。
 
 加上**第三视角旁路遥测**（见第 5 节）：不干扰主交互，独立记录。
@@ -71,7 +71,7 @@ Kairos 是生态中的第三个 agent。但第三个 agent 带来一个现实问
 |------|------|
 | opencode | 代码/研发 |
 | md-repo | 知识沉淀/复盘 |
-| voice-pipeline（`D:\myProject\voice-pipeline`） | 端到端语音 pipeline，单独成项，便于未来接入其他 agent；**Kairos 语音前台直接复用（不重建）** |
+| tts-server-demo（`D:\md-vault\1-项目\tts-server-demo`） | "agent 的嘴"——tts-server：外部 agent 经 WS 推文本流，得有序/可打断/可记账的语音（Qwen3-TTS 轻量本地 TTS，不内置 agent/LLM/ASR）；**Kairos 语音前台直接复用（不重建）** |
 
 三者目前未打通，唯一介质是 md。Kairos 作为第三个 agent + 潜在统一前台，尝试整合入口。
 
