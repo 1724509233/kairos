@@ -15,6 +15,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Callable, Optional
 
+from .calibration import Calibrator
 from .models import (
     ACTION_LABELS,
     Action,
@@ -195,12 +196,19 @@ class Judge:
     收益 = 通道权重 × 信号强度 × 紧迫度（含断点加成、延迟老化加成）
     成本 = 基础打断成本 ×（专注度加权）
     不确定性 = 可靠度缺口 + 强度缺口 + 通道噪声加成
+
+    参数来源：可选注入 Calibrator（校准环）——通道权重/压倒阈值优先读它，
+    无则回退模块级手调先验（冷启动）。
     """
+
+    def __init__(self, calibrator: Optional[Calibrator] = None) -> None:
+        self._calibrator = calibrator
 
     def judge(self, moment: CandidateMoment, world: WorldState,
               age_minutes: float = 0.0, at_breakpoint: bool = False) -> Decision:
         ev = moment.event
-        w = SOURCE_WEIGHTS.get(ev.source, 0.5)
+        weights = self._calibrator.source_weights if self._calibrator else SOURCE_WEIGHTS
+        w = weights.get(ev.source, 0.5)
 
         # --- 收益 ---
         urgency = 1.5 if ev.payload.get("urgent") else 1.0
@@ -227,7 +235,9 @@ class Judge:
         # --- 重要性压倒：重要 → 开口（哪怕不确定），绕过不确定延迟/过期/频率预算 ---
         # 设计指令：重要的事必须说出来，绝不 buried/delayed；闸门不替用户决定沉默。
         imp = compute_importance(ev)
-        if imp.score >= IMPORTANCE_OVERRIDE_THRESHOLD:
+        threshold = (self._calibrator.override_threshold if self._calibrator
+                     else IMPORTANCE_OVERRIDE_THRESHOLD)
+        if imp.score >= threshold:
             return Decision(
                 Action.SPEAK, score, unc,
                 f"重要性压倒（目标相关 {imp.goal_relevance:.2f} · 利害 {imp.stakes:.2f}"
