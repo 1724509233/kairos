@@ -22,3 +22,6 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# --- Kairos demo 产物 ---
+kairos_demo_telemetry.jsonl
