@@ -1,0 +1,5 @@
+name: kairos
+mappings:
+- src: docs
+  dst: 1-项目/kairos
+exclude: []
