@@ -45,7 +45,13 @@ def focus_at(minute: int) -> float:
 
 
 def run_epoch(epoch: int, cal: Calibrator, source: SyntheticFeedbackSource, seed: int) -> dict:
-    """跑一个 epoch（合成一天）：逐候选决策 + 收集反馈，epoch 末更新参数。"""
+    """跑一个 epoch（合成一天）：逐候选决策 + 断点重评 + 收集反馈，epoch 末更新参数。
+
+    决策腿与 src.demo（已验证管线）对齐：遇断点事件 flush_delayed 重评延迟队列。
+    反馈只在**终态处置**（SPEAK/SILENCE/DOWNGRADE/PROBE）收集——DELAY 非终态
+    （等重评/过期），避免「DELAY 当终态漏说」与同一候选重复计数；
+    veto（安静时段/预算/过期）是硬边界 → feedback 返回 None，不算漏说。
+    """
     script = build_day(seed + epoch)
     registry = TriggerRegistry([
         ExplicitIntentTrigger(),
@@ -59,19 +65,28 @@ def run_epoch(epoch: int, cal: Calibrator, source: SyntheticFeedbackSource, seed
     engine = DecisionEngine(gates=[QuietHoursGate(), budget], budget=budget,
                             judge=Judge(calibrator=cal))
     speaks: Counter = Counter()
+
+    def handle(ev, decision) -> None:
+        """计开口 + 在终态处置收集反馈（DELAY 非终态，等重评/过期）。"""
+        if decision.action == Action.SPEAK:
+            speaks[ev.source] += 1
+        if decision.action != Action.DELAY:
+            fb = source.feedback(ev, was_spoken=(decision.action == Action.SPEAK),
+                                 reached_judge=(decision.vetoed_by is None))
+            if fb is not None:
+                cal.observe(fb)
+
     for m in range(script.start_minute, script.end_minute + 1):
         now = script.minute_to_datetime(m)
         world = WorldState(now=now, focus=focus_at(m), activity=script.activity[m],
                            emotion=script.emotion[m], user_messages=script.messages.get(m, []))
-        for ev in registry.poll_all(world):
-            decision = engine.process(CandidateMoment(event=ev, world=world), world)
-            if decision.action == Action.SPEAK:
-                speaks[ev.source] += 1
-            # 反馈只给到达 judge 的候选（veto 是硬边界，feedback 返回 None）
-            if decision.vetoed_by is None:
-                fb = source.feedback(ev, was_spoken=(decision.action == Action.SPEAK))
-                if fb is not None:
-                    cal.observe(fb)
+        events = registry.poll_all(world)
+        for ev in events:
+            handle(ev, engine.process(CandidateMoment(event=ev, world=world), world))
+        # 断点事件 → 重评延迟队列（延迟的期权价值兑现处）
+        if any(e.is_breakpoint for e in events):
+            for moment, decision in engine.flush_delayed(world):
+                handle(moment.event, decision)
     cal.update()
     return {"epoch": epoch, "speaks": dict(speaks),
             "weights": dict(cal.source_weights), "theta": cal.override_threshold}

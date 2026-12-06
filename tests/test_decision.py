@@ -29,3 +29,17 @@ def test_judge_without_calibrator_uses_priors():
     m = _moment()
     d = j.judge(m, m.world)
     assert d.importance_override  # incoming（imp≈0.80 ≥ 先验阈值 0.60）仍压倒
+
+
+def test_judge_uses_calibrator_weights():
+    # 非压倒事件（会议 imp≈0.455 < 0.60）：通道权重影响 benefit→score。
+    # 钉住 weights 路径——否则 judge 可能悄悄无视 calibrator 的权重（半盲）。
+    ev = TriggerEvent(source="schedule_breakpoint", timestamp=datetime(2026, 12, 6, 10, 0),
+                      strength=0.8, confidence=0.95,
+                      payload={"label": "周会", "kind": "meeting", "urgent": False})
+    w = WorldState(now=datetime(2026, 12, 6, 10, 0), focus=0.3)
+    m = CandidateMoment(event=ev, world=w)
+    d_low = Judge(calibrator=Calibrator({"schedule_breakpoint": 0.1}, 0.60)).judge(m, w)
+    d_high = Judge(calibrator=Calibrator({"schedule_breakpoint": 0.85}, 0.60)).judge(m, w)
+    assert not d_low.importance_override          # 会议非压倒
+    assert d_low.score != d_high.score           # 权重不同 → score 不同（weights 路径被走到）
