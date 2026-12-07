@@ -1,5 +1,7 @@
 # Kairos 校准环 Implementation Plan
 
+> **状态：✅ 已完成**（2026-12-07）——4/4 任务 + 终审通过（无 Critical，2 Important 已修）。实现范围 `d7f5e54..f5623a2`，13/13 测试绿 + 双 demo 回归。下一环：真反馈信号（决策日志 §二.1）替换合成假靶子。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 闭合飞轮 `触发→决策→遥测→校准→决策`——让决策参数（通道权重、压倒阈值）从反馈中有界在线地个体化，而非永远手调。
@@ -55,7 +57,7 @@
   - `FeedbackSignal`（dataclass）：`source: str`、`was_spoken: bool`、`truly_important: bool`。
   - `Calibrator`：`__init__(source_weights: dict[str,float], override_threshold: float, eta_w=0.05, eta_theta=0.02, w_bounds=(0.1,1.0), theta_bounds=(0.3,0.85))`；方法 `observe(fb: FeedbackSignal) -> None`、`update() -> None`；属性 `source_weights: dict[str,float]`、`override_threshold: float`、`updates: list[dict]`（参数变化记录，供遥测）。
 
-- [ ] **Step 1: 写失败测试** `tests/test_calibration.py`
+- [x] **Step 1: 写失败测试** `tests/test_calibration.py`
 
 ```python
 from src.calibration import Calibrator, FeedbackSignal
@@ -97,12 +99,12 @@ def test_zero_speak_channel_keeps_prior():
     assert c.source_weights["explicit_intent"] == PRIORS["explicit_intent"]  # 无开口→不更新
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `pytest tests/test_calibration.py -v`
 Expected: FAIL（`ModuleNotFoundError: src.calibration`）
 
-- [ ] **Step 3: 实现 `FeedbackSignal` + `Calibrator`**
+- [x] **Step 3: 实现 `FeedbackSignal` + `Calibrator`**
 
 `FeedbackSignal` 为三字段 dataclass。`Calibrator.observe` 累计：`_spoke[source]`、`_helpful[source]`（开口且真重要）、`_over`（开口且不真重要）、`_miss`（沉默且真重要）、`_total`。`update()` 按规格 §4.2：
 - 每通道 `spoke>0` 时 `w ← clip(w + eta_w*(helpful/spoke − 0.5), *w_bounds)`；`spoke==0` 跳过。
@@ -110,12 +112,12 @@ Expected: FAIL（`ModuleNotFoundError: src.calibration`）
 - 每次变更 append 到 `self.updates`（`{"day": len(self.updates), "source_weights": {...}, "theta": θ}`）。
 - 用 `max(lo,min(hi,x))` 钳制（或复用 `decision._clip` 思路，勿循环依赖）。
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `pytest tests/test_calibration.py -v`
 Expected: PASS（5 项）
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/calibration.py tests/test_calibration.py
@@ -134,7 +136,7 @@ git commit -m "feat: 校准核心——FeedbackSignal + Calibrator 有界在线�
 - Consumes: `FeedbackSignal`、`src.models.TriggerEvent`。
 - Produces: `SyntheticFeedbackSource`：`true_importance(ev: TriggerEvent) -> float`（0..1，事件固定"真相"）、`feedback(ev: TriggerEvent, was_spoken: bool, reached_judge: bool = True) -> Optional[FeedbackSignal]`（`reached_judge=False` → 返回 `None`：veto 是硬边界非漏说，demo 不 observe）。
 
-- [ ] **Step 1: 追加失败测试**
+- [x] **Step 1: 追加失败测试**
 
 ```python
 from datetime import datetime
@@ -173,21 +175,21 @@ def test_vetoed_candidate_returns_no_feedback():
     assert s.feedback(imp, was_spoken=False, reached_judge=False) is None
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `pytest tests/test_calibration.py -v`
 Expected: FAIL（`ImportError: SyntheticFeedbackSource`）
 
-- [ ] **Step 3: 实现 `SyntheticFeedbackSource`**
+- [x] **Step 3: 实现 `SyntheticFeedbackSource`**
 
 `true_importance(ev)`：按事件语义给固定"真相"（手调，代表用户实际在意的程度）——`schedule_breakpoint` 且 `kind=="deadline"` → 高（≥0.8）；`incoming_signal` → 高；`explicit_intent` 且 `urgent` → 高；`ambient_signal` → 用 `payload["relevance"]`；其余（会议/节律/情绪）→ 低。`feedback(ev, was_spoken, reached_judge)`：`reached_judge=False` → 返回 `None`（veto 是硬边界非漏说，demo 不 observe）；否则 `truly_important = true_importance(ev) >= 0.5`（边界取 `>=`），返回 `FeedbackSignal(ev.source, was_spoken, truly_important)`。注释明示"合成假靶子"。
 
-- [ ] **Step 4: 运行确认通过**
+- [x] **Step 4: 运行确认通过**
 
 Run: `pytest tests/test_calibration.py -v`
 Expected: PASS（累计 10 项）
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/calibration.py tests/test_calibration.py
@@ -206,7 +208,7 @@ git commit -m "feat: 合成反馈源 SyntheticFeedbackSource（按真实重要�
 - Consumes: `src.calibration.Calibrator`（Task 1）。
 - Produces: `Judge.__init__(self, calibrator: Optional[Calibrator] = None)`；`judge()` 内 `SOURCE_WEIGHTS`/`IMPORTANCE_OVERRIDE_THRESHOLD` 改为优先读 `self._calibrator`，无则回退模块先验。
 
-- [ ] **Step 1: 写失败测试** `tests/test_decision.py`
+- [x] **Step 1: 写失败测试** `tests/test_decision.py`
 
 ```python
 from datetime import datetime
@@ -235,24 +237,24 @@ def test_judge_without_calibrator_uses_priors():
     assert d.importance_override  # incoming 仍压倒
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `pytest tests/test_decision.py -v`
 Expected: FAIL（`Judge.__init__` 不接受 `calibrator`）
 
-- [ ] **Step 3: 修改 `Judge`**
+- [x] **Step 3: 修改 `Judge`**
 
 `Judge.__init__(self, calibrator=None)` 存 `self._calibrator`。`judge()` 里：
 - `weights = self._calibrator.source_weights if self._calibrator else SOURCE_WEIGHTS`，`w = weights.get(ev.source, 0.5)`。
 - `threshold = self._calibrator.override_threshold if self._calibrator else IMPORTANCE_OVERRIDE_THRESHOLD`，压倒判断用 `threshold`。
 其余逻辑不变。模块级常量保留作冷启动回退。
 
-- [ ] **Step 4: 运行确认通过 + 回归**
+- [x] **Step 4: 运行确认通过 + 回归**
 
 Run: `pytest tests/ -v`
 Expected: PASS（全部）；再跑 `D:\anaconda3\python.exe -m src.demo --seed 42` 确认既有 demo 不受影响（仍 6 个压倒开口）。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/decision.py tests/test_decision.py
@@ -270,11 +272,11 @@ git commit -m "feat: Judge 从 Calibrator 读参（冷启动回退先验）"
 - Consumes: `Calibrator`、`SyntheticFeedbackSource`、`Judge`、`DecisionEngine`、`src.synthetic.build_day`、`src.triggers.*`。
 - Produces: `python -m src.calibration_demo`——跑 N 个 epoch，打印参数演化 + 开口分布。
 
-- [ ] **Step 1: 实现 demo**
+- [x] **Step 1: 实现 demo**
 
 结构：初始化 `Calibrator`（先验作初值）+ `SyntheticFeedbackSource` + `Judge(calibrator)` + `DecisionEngine`。循环 N 个 epoch（建议 6）：每 epoch 用 `build_day(seed+epoch)` 造一天 → 逐候选 `engine.process` → 对**到达 judge**（`decision.vetoed_by is None`）的候选生成 `SyntheticFeedbackSource.feedback(ev, was_spoken=decision.action==Action.SPEAK)`，`if fb is not None: calibrator.observe(fb)` → epoch 末 `calibrator.update()`。打印每 epoch 的 `source_weights`/`override_threshold` + 开口计数。注释明示合成反馈是假靶子。
 
-- [ ] **Step 2: 运行验证**
+- [x] **Step 2: 运行验证**
 
 Run: `D:\anaconda3\python.exe -m src.calibration_demo`
 Expected（对照规格 §六验证点）：
@@ -283,7 +285,7 @@ Expected（对照规格 §六验证点）：
 3. 参数始终在钳制区间内。
 若参数漂移触界或收敛过慢，调小 `eta_w`/`eta_theta` 或在 demo 里缩短 epoch 数——**不得**靠放宽 bounds 掩盖。
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/calibration_demo.py
