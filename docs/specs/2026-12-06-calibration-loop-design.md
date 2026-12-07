@@ -1,6 +1,6 @@
 # Kairos 校准环设计（Calibration Loop）
 
-> 日期：2026-12-06 · 状态：设计待评审
+> 日期：2026-12-06 · 状态：已评审（2026-12-07）
 > 关联：PRD `docs/specs/2026-12-05-kairos-design.md` · 决策日志 `docs/decisions/2026-12-06-design-decisions.md`（§五 重要性、§二.1 反馈信号分歧）
 > 上游：第一刀飞轮 testbed（`src/`，触发→决策→遥测，已验证）
 
