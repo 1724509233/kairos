@@ -1,5 +1,8 @@
+# 骨架 manifest（md-archive init 生成）：1-项目/ 是本 vault 的
+# 分区惯例，分区不同请手改 dst。请自行填写 mappings：
+# src = 仓库内路径（相对仓库根），dst = vault 内路径。
 name: kairos
 mappings:
 - src: docs
-  dst: 1-项目/kairos
+  dst: 1-项目/kairos/docs
 exclude: []
