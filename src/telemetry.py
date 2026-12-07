@@ -10,15 +10,18 @@
 from __future__ import annotations
 
 import json
+import uuid
 from pathlib import Path
 from typing import Optional
 
+from .decision import compute_importance
 from .models import (
     ACTION_LABELS,
     SOURCE_LABELS,
     CandidateMoment,
     Decision,
     TelemetryRecord,
+    TriggerEvent,
     WorldState,
 )
 
@@ -56,6 +59,11 @@ class JsonlTelemetry:
     def record(self, moment: CandidateMoment, decision: Decision,
                world: WorldState) -> TelemetryRecord:
         ev = moment.event
+        # candidate_id 惰性赋值：延迟队列持有同一 moment 对象 → 重评/过期自然共享
+        if not moment.candidate_id:
+            moment.candidate_id = uuid.uuid4().hex[:12]
+        imp = compute_importance(ev)
+        reached = decision.reached_judge
         rec = TelemetryRecord(
             timestamp=world.now.isoformat(),
             source=ev.source,
@@ -64,8 +72,9 @@ class JsonlTelemetry:
             confidence=ev.confidence,
             action=decision.action.value,
             action_label=ACTION_LABELS[decision.action],
-            score=round(decision.score, 3),
-            uncertainty=round(decision.uncertainty, 3),
+            # veto 哨兵：judge 前被否决 → null（不用 -1 等魔法数，不污染分布）
+            score=round(decision.score, 3) if reached else None,
+            uncertainty=round(decision.uncertainty, 3) if reached else None,
             reason=decision.reason,
             vetoed_by=decision.vetoed_by,
             reeval=decision.reeval,
@@ -76,6 +85,55 @@ class JsonlTelemetry:
                 "activity": round(world.activity, 2),
             },
             counterfactual=counterfactual_proxy(moment, decision),
+            candidate_id=moment.candidate_id,
+            reached_judge=reached,
+            stage="judge",
+            importance={
+                "goal_relevance": imp.goal_relevance,
+                "stakes": imp.stakes,
+                "time_sensitivity": imp.time_sensitivity,
+                "score": imp.score,
+                "time_form": imp.time_form.value,
+            },
+        )
+        self.records.append(rec)
+        self.count += 1
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec.__dict__, ensure_ascii=False) + "\n")
+        return rec
+
+    def record_suppressed(self, event: TriggerEvent, world: WorldState,
+                          reason: str) -> TelemetryRecord:
+        """触发层抑制记录（全漏斗口径）：本应 fire 但被冷却等拦下的事件。
+
+        非 judge 候选（reached_judge=False），不进校准；candidate_id 照常赋值
+        （独立 id——不赋在 TriggerEvent 上，与 judge 轨迹互不干扰）。
+        """
+        rec = TelemetryRecord(
+            timestamp=world.now.isoformat(),
+            source=event.source,
+            source_label=SOURCE_LABELS.get(event.source, event.source),
+            strength=round(event.strength, 3),
+            confidence=event.confidence,
+            action="trigger_suppressed",
+            action_label="触发抑制",
+            score=None,
+            uncertainty=None,
+            reason=reason,
+            vetoed_by=None,
+            reeval=False,
+            context={
+                "hour": world.now.hour,
+                "minute": world.now.minute,
+                "focus": round(world.focus, 2),
+                "activity": round(world.activity, 2),
+                "source": event.source,
+            },
+            counterfactual={},   # 未到 judge，无反事实可言
+            candidate_id=uuid.uuid4().hex[:12],
+            reached_judge=False,
+            stage="trigger_suppressed",
+            importance=None,
         )
         self.records.append(rec)
         self.count += 1

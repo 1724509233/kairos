@@ -25,3 +25,6 @@ venv/
 
 # --- Kairos demo 产物 ---
 kairos_demo_telemetry.jsonl
+
+# --- Kairos 阶段 1 运行时数据（数据本地化：遥测/事件日志/先验/修正，不入库）---
+data/

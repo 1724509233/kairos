@@ -29,6 +29,7 @@ class Trigger(ABC):
         self.cooldown = timedelta(minutes=cooldown_minutes)
         self._last_fire: Optional[datetime] = None
         self.fire_count = 0  # 供 demo/统计：该通道实际 fire 次数
+        self.suppressed: list[TriggerEvent] = []  # 本应 fire 但被拦下的事件（全漏斗遥测用）
 
     def _cooled_down(self, now: datetime) -> bool:
         return self._last_fire is None or (now - self._last_fire) >= self.cooldown
@@ -37,6 +38,11 @@ class Trigger(ABC):
         self._last_fire = event.timestamp
         self.fire_count += 1
         return event
+
+    def _suppress(self, event: TriggerEvent, reason: str) -> None:
+        """记录一个本应 fire 但被抑制的事件（理由入 payload，由 poll_all_detailed 排空收集）。"""
+        event.payload["_suppress_reason"] = reason
+        self.suppressed.append(event)
 
     @abstractmethod
     def poll(self, world: WorldState) -> Optional[TriggerEvent]:
@@ -147,15 +153,19 @@ class RhythmDeviationTrigger(Trigger):
         base = self._baseline.get(hour, 0.3)
         dev = world.activity - base
         # 先判偏离，再学习（避免把突变吸收进基线）
-        if abs(dev) >= self.threshold and self._cooled_down(world.now):
-            return self._fire(TriggerEvent(
+        if abs(dev) >= self.threshold:
+            event = TriggerEvent(
                 source=self.source,
                 timestamp=world.now,
                 strength=min(1.0, abs(dev) / 0.6),
                 confidence=0.8,
                 payload={"hour": hour, "deviation": round(dev, 3),
                          "baseline": round(base, 3)},
-            ))
+            )
+            if self._cooled_down(world.now):
+                return self._fire(event)
+            # 超阈但冷却中 → 抑制（本应 fire 的事件也进遥测，全漏斗口径）
+            self._suppress(event, "冷却抑制")
         # 在线学习个体节律
         self._baseline[hour] = base + self.learn_alpha * (world.activity - base)
         return None
@@ -213,15 +223,19 @@ class EmotionBaselineTrigger(Trigger):
         if self._n <= self.warmup:
             return None  # 预热期：只学不触发
 
-        if abs(delta) >= threshold and self._cooled_down(world.now):
-            return self._fire(TriggerEvent(
+        if abs(delta) >= threshold:
+            event = TriggerEvent(
                 source=self.source,
                 timestamp=world.now,
                 strength=min(1.0, abs(delta) / (2 * threshold)),
                 confidence=0.7,  # 情绪通道噪声大、感知暂缓 → 可靠度打折
                 payload={"deviation": round(delta, 3), "baseline": round(self._mean, 3),
                          "direction": "above" if delta > 0 else "below"},
-            ))
+            )
+            if self._cooled_down(world.now):
+                return self._fire(event)
+            # 超阈但冷却中 → 抑制（本应 fire 的事件也进遥测，全漏斗口径）
+            self._suppress(event, "冷却抑制")
         return None
 
 
@@ -346,3 +360,16 @@ class TriggerRegistry:
             if ev is not None:
                 events.append(ev)
         return events
+
+    def poll_all_detailed(self, world: WorldState) -> tuple[list[TriggerEvent], list[TriggerEvent]]:
+        """轮询全部触发器，返回 (fired, suppressed)，并排空各 trigger 的 suppressed 列表。
+
+        suppressed = 本应 fire 但被冷却等拦下的事件——全漏斗遥测的分子来源之一
+        （抑制事件也记遥测，但不进校准）。
+        """
+        fired = self.poll_all(world)
+        suppressed: list[TriggerEvent] = []
+        for t in self.triggers:
+            suppressed.extend(t.suppressed)
+            t.suppressed.clear()
+        return fired, suppressed

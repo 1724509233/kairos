@@ -293,17 +293,19 @@ class DecisionEngine:
 
     def process(self, moment: CandidateMoment, world: WorldState) -> Decision:
         """处理一个新候选时刻，返回最终决策（不记遥测，由调用方记录）。"""
-        # 1) 硬闸门 veto
+        # 1) 硬闸门 veto（judge 前 → reached_judge=False，遥测写哨兵值）
         for gate in self.gates:
             reason = gate.check(moment, world)
             if reason is not None:
                 return Decision(Action.SILENCE, 0.0, 0.0,
-                                 f"被硬闸门否决：{reason}", vetoed_by=gate.name)
+                                 f"被硬闸门否决：{reason}", vetoed_by=gate.name,
+                                 reached_judge=False)
 
         # 2) judge 分级
         decision = self.judge.judge(moment, world)
 
         # 3) 频率预算只卡 SPEAK；重要性压倒的开口绕过预算（重要必达）
+        # 预算 veto 发生在 judge 之后 → reached_judge 保持 True（保留数值分）
         if decision.action == Action.SPEAK and not decision.importance_override:
             if not self.budget.try_speak():
                 decision = Decision(
@@ -329,7 +331,7 @@ class DecisionEngine:
                 decision = Decision(
                     Action.SILENCE, 0.0, 0.0,
                     f"延迟超过 {expiry:.0f} 分钟已过期（形态 {imp.time_form.value}），作废",
-                    vetoed_by="expiry", reeval=True)
+                    vetoed_by="expiry", reeval=True, reached_judge=False)
             else:
                 decision = self.judge.judge(moment, world,
                                             age_minutes=age, at_breakpoint=True)

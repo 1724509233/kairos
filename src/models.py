@@ -100,6 +100,7 @@ class CandidateMoment:
 
     event: TriggerEvent
     world: WorldState
+    candidate_id: str = ""   # 首次遥测记录时惰性赋值；延迟→重评→过期共享同一条轨迹
 
 
 @dataclass
@@ -113,6 +114,7 @@ class Decision:
     vetoed_by: Optional[str] = None   # 被哪个硬闸门否决
     reeval: bool = False              # 是否为延迟候选在断点处的重评
     importance_override: bool = False  # 是否由「重要性压倒」触发（重要必达，绕过延迟/过期/预算）
+    reached_judge: bool = True        # False=judge 前被 veto（硬闸门/过期）；True=judge 已打分（含预算 veto）
 
 
 @dataclass
@@ -126,10 +128,14 @@ class TelemetryRecord:
     confidence: float
     action: str
     action_label: str
-    score: float
-    uncertainty: float
+    score: Optional[float]    # None=veto 哨兵（reached_judge=False，不污染分布）
+    uncertainty: Optional[float]
     reason: str
     vetoed_by: Optional[str]
     reeval: bool
     context: dict
     counterfactual: dict   # 反事实代理（24h 行为的启发式估计，非真值）
+    candidate_id: str = ""
+    reached_judge: bool = True
+    stage: str = "judge"            # "judge" | "trigger_suppressed"
+    importance: Optional[dict] = None   # 五键 dict；抑制记录为 None

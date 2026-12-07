@@ -1,5 +1,7 @@
 """Kairos 最小飞轮 demo：合成情绪流 → 多源触发 → 分级决策 → JSONL 遥测。
 
+定位：合成流＝测试夹具；真实采集见 src/live.py（静默部署 runner）。
+
 运行（仓库根目录）：
     python -m src.demo [--seed 42] [--out kairos_demo_telemetry.jsonl]
 
@@ -9,7 +11,8 @@
 3. 决策是分级的（沉默/延迟/降级/试探/开口），不确定时默认延迟；
 4. 延迟是一等动作：断点处重评延迟队列，过期作废；
 5. 硬闸门 veto：安静时段、频率预算；
-6. 遥测记录所有候选（含没说的）+ 分数/不确定性 + 反事实代理。
+6. 遥测记录所有候选（含没说的）+ 分数/不确定性 + 反事实代理；
+7. 全漏斗口径：触发层抑制（冷却拦下的本应 fire 事件）也记遥测，不进校准。
 """
 
 from __future__ import annotations
@@ -80,6 +83,7 @@ def run(seed: int, out_path: Path) -> None:
 
     delayed_log: list[str] = []
     override_count = 0
+    suppressed_count = 0
     for m in range(script.start_minute, script.end_minute + 1):
         now = script.minute_to_datetime(m)
         world = WorldState(
@@ -89,7 +93,7 @@ def run(seed: int, out_path: Path) -> None:
             emotion=script.emotion[m],
             user_messages=script.messages.get(m, []),
         )
-        events = registry.poll_all(world)
+        events, suppressed_events = registry.poll_all_detailed(world)
         for ev in events:
             moment = CandidateMoment(event=ev, world=world)
             decision = engine.process(moment, world)
@@ -106,6 +110,12 @@ def run(seed: int, out_path: Path) -> None:
             print(fmt_line(f"{now:%H:%M}", ev.source, str(detail)[:14], decision, False))
             if decision.action == Action.DELAY:
                 delayed_log.append(f"{now:%H:%M} {SOURCE_LABELS[ev.source]} 进入延迟队列")
+
+        # 触发层抑制事件（冷却拦下的本应 fire）→ 记遥测，不进校准（全漏斗口径）
+        for sev in suppressed_events:
+            reason = sev.payload.get("_suppress_reason", "冷却抑制")
+            telemetry.record_suppressed(sev, world, reason)
+            suppressed_count += 1
 
         # 断点事件 → 重评延迟队列（延迟的期权价值兑现处）
         if any(e.is_breakpoint for e in events):
@@ -125,6 +135,7 @@ def run(seed: int, out_path: Path) -> None:
     print("\n--- 遥测（JSONL）---")
     print(f"已写入：{out_path.resolve()}（{telemetry.count} 条记录，"
           f"含被否决/沉默/延迟的候选 + 反事实代理字段）")
+    print(f"触发层抑制 {suppressed_count} 条（已记遥测，不进校准）")
     if telemetry.records:
         import json
         sample = telemetry.records[0]
