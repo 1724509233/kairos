@@ -17,10 +17,10 @@ Kairos 是旧项目 **Fairy** 的重启，是 opencode（代码/研发）与 md-
 
 ## 当前状态
 
-- 📐 **设计/地基期**：需求文档已起草并修订（`docs/specs/2026-12-05-kairos-design.md`），开发路线已收敛（`docs/ROADMAP.md`）；第一刀 testbed 已建并验证（`src/`，13 测试绿）。
+- 🔧 **地基期（阶段 1）**：需求文档已起草并修订（`docs/specs/2026-12-05-kairos-design.md`），开发路线已收敛（`docs/ROADMAP.md`）；阶段 1 静默部署地基机制已全部落地（2026-12-07，120 测试绿），余真实遥测积累（live 实跑）＋先验人审；包结构已迁为 `kairos/` 同心包（2026-12-08：adaptive 内核＋collect/store/priors/audit＋根入口）。
 - **迭代计划**：已收敛为开发路线（`docs/ROADMAP.md`，2026-12-07）；地基期策略＝静默部署（见 PRD §9）。
 - **调度机制**（统一前台如何调度 opencode/md-repo）：待单独立项调研（不一定可行），暂不承诺具体方式。
-- **技术栈**：Python（纯 stdlib，无新依赖）＋ pytest；testbed 在 `src/`（触发/决策/遥测/校准）。
+- **技术栈**：Python（纯 stdlib，无新依赖）＋ pytest；代码在 `kairos/` 包（adaptive 内核：触发/决策/遥测/校准；collect/store/priors/audit 支撑；根入口 demo/live/calibration_demo/audit）。
 - **隐私边界**：PRD §7 已给建议默认值（下班开关／只采决策不采原始流／本地化）；路线增补采集隐私口径（元数据默认、内容需显式授权），参数待确认。
 
 ## 生态关系

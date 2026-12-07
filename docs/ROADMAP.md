@@ -47,15 +47,15 @@
 
 ### 出口闸门
 
-- [x] 至少一条主通道接上真实触发源（任务断点或日历承诺），合成流降级为测试夹具 —— `src/collectors.py`（焦点/空闲/锁屏/日历 .ics，元数据默认）＋ `src/live.py` 静默 runner；合成流定位夹具（demo docstring）
-- [x] 遥测完整率达标（「记所有候选」红线执行，**全漏斗口径**），veto 候选轨迹完整 —— schema 补全（candidate_id 串联/reached_judge/null 哨兵/trigger_suppressed）＋ `src/metrics.py`；demo 轨迹完整率 1.00（reeval 一致性已修）
-- [x] 审计面修正闭环可用：修正即时生效、复发率可观测 —— `src/audit.py`（mark 即时落盘＋recurrence_rate＋gate_proposals 人审提案）
-- [ ] user_priors 人审接入，且至少一条先验被遥测验证或修正 —— **机制就绪**（`src/priors.py` propose/approve＋种子提案 `data/priors.proposed.json` 11 条待审＋validate_against_telemetry）；**待真实遥测**：夹具流验证未决（rhythm 9–18 覆盖介于分带间），live 接入后由真实数据产出验证/修正
-- [x] **指标 3 全部有消费者**（仪表盘/审计面），非装饰 —— 每日归纳指标区（完整率/剧场指数/修正率×复发率，`python -m src.audit`）
+- [x] 至少一条主通道接上真实触发源（任务断点或日历承诺），合成流降级为测试夹具 —— `kairos/collect/sources.py`（焦点/空闲/锁屏/日历 .ics，元数据默认）＋ `kairos/live.py` 静默 runner；合成流定位夹具（demo docstring）
+- [x] 遥测完整率达标（「记所有候选」红线执行，**全漏斗口径**），veto 候选轨迹完整 —— schema 补全（candidate_id 串联/reached_judge/null 哨兵/trigger_suppressed）＋ `kairos/audit/metrics.py`；demo 轨迹完整率 1.00（reeval 一致性已修）
+- [x] 审计面修正闭环可用：修正即时生效、复发率可观测 —— `kairos/audit/surface.py`（mark 即时落盘＋recurrence_rate＋gate_proposals 人审提案）
+- [ ] user_priors 人审接入，且至少一条先验被遥测验证或修正 —— **机制就绪**（`kairos/priors/store.py` propose/approve＋种子提案 `data/priors.proposed.json` 11 条待审＋validate_against_telemetry）；**待真实遥测**：夹具流验证未决（rhythm 9–18 覆盖介于分带间），live 接入后由真实数据产出验证/修正
+- [x] **指标 3 全部有消费者**（仪表盘/审计面），非装饰 —— 每日归纳指标区（完整率/剧场指数/修正率×复发率，`python -m kairos.audit`）
 
 ### 依赖/风险
 
-- ~~审计面载体未定~~ → **已定（2026-12-07）**：每日归纳页（`src/audit.py` CLI，拉取型、不计入「开口」）。
+- ~~审计面载体未定~~ → **已定（2026-12-07）**：每日归纳页（`kairos/audit/surface.py` CLI，拉取型、不计入「开口」）。
 - ~~键鼠「只计数不读内容」的隐私口径需定~~ → **已升级为前置决策项**（见上）。
 
 ## 三、阶段 2 ∥ 阶段 3 · 决策收敛与呈现扩展（双轨并行）
@@ -163,7 +163,7 @@
 | ~~校准环 spec+plan 评审~~ | **已结**——spec 已评审＋plan 4/4 任务终审通过（2026-12-07，13/13 测试绿）；§4.2 阈值更新规则的取代见 2.1（未来工作） | 已结 |
 | **指标篇开放问题 5（阶段 4 闸门阈值）** | 挂账——决定阶段 4 能否进入，此前无人追踪 | 阶段 4 前置（评审 M5） |
 | **md-repo 裁决管道就绪度** | 挂账——轨 A 出口闸门部分押在 2.4，三项目未打通 | 轨 A 前置（评审 m10） |
-| ~~审计面载体~~ | **已定（2026-12-07）**：每日归纳页（src/audit.py CLI，拉取型） | 1.4 |
+| ~~审计面载体~~ | **已定（2026-12-07）**：每日归纳页（kairos/audit/surface.py CLI，拉取型） | 1.4 |
 | 必看队列阈值（imp 0.55–0.65 占位） | 本身是可校准参数，回校准环 | 轨 A |
 | ~~修正生效速度（即时 vs 批量）~~ | **已定（2026-12-07）**：即时生效；单次情绪带偏风险用复发率指标对冲（复发高→修正可疑，进抽查） | 1.4 |
 | **三带重设计（B1 方向）** | p* 作存活下界、呈现仍分级、与 (k) 模糊带收敛——记为轨 A 开放问题 | 轨 A 开放（评审 B1） |

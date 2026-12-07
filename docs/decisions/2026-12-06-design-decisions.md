@@ -95,7 +95,7 @@
 
 ## 六、veto 遥测条文（2026-12-07 增补，阶段 1 落地）
 
-> 背景：阶段 1（ROADMAP §二）schema 审计发现——veto 候选遥测缺轨迹字段、`score=0.0/uncertainty=0.0` 占位值污染分布、触发层抑制（本应 fire 却被冷却拦下）完全未记，完整率口径不全。本节为条文级裁决，已落地 `src/`（`tests/test_telemetry.py` 钉住）。
+> 背景：阶段 1（ROADMAP §二）schema 审计发现——veto 候选遥测缺轨迹字段、`score=0.0/uncertainty=0.0` 占位值污染分布、触发层抑制（本应 fire 却被冷却拦下）完全未记，完整率口径不全。本节为条文级裁决，已落地 `src/`（`tests/adaptive/test_telemetry.py` 钉住）。
 
 ### 6.1 reached_judge 语义
 

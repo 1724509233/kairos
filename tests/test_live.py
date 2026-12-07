@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src.collectors import FakeSystemBackend, IcsCalendarSource, OffSwitch, PrivacyPolicy
-from src.live import (
+from kairos.collect import FakeSystemBackend, IcsCalendarSource, OffSwitch, PrivacyPolicy
+from kairos.live import (
     FOCUS_V0,
     OFF_SWITCH_FILENAME,
     LiveRunner,
@@ -17,7 +17,7 @@ from src.live import (
     main,
     parse_args,
 )
-from src.storage import StorageConfig
+from kairos.store import StorageConfig
 
 T0 = datetime(2026, 12, 7, 10, 0)  # 周一上午——避开 quiet hours（22:00–07:30）
 
