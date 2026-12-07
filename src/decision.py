@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from typing import Callable, Optional
 
 from .calibration import Calibrator
@@ -333,8 +334,12 @@ class DecisionEngine:
                     f"延迟超过 {expiry:.0f} 分钟已过期（形态 {imp.time_form.value}），作废",
                     vetoed_by="expiry", reeval=True, reached_judge=False)
             else:
-                decision = self.judge.judge(moment, world,
-                                            age_minutes=age, at_breakpoint=True)
+                # 普通重评也标 reeval=True（reeval 一致性，决策日志 §6.4：
+                # 延迟→重评→过期轨迹靠 reeval 标志闭合，不只靠 reason 文本）
+                decision = replace(
+                    self.judge.judge(moment, world,
+                                     age_minutes=age, at_breakpoint=True),
+                    reeval=True)
                 if decision.action == Action.SPEAK and not decision.importance_override:
                     if not self.budget.try_speak():
                         decision = Decision(

@@ -90,3 +90,38 @@
 - 三维权重 + 压倒阈值是**手调先验**，待遥测积累后个体化（n=1：文献群体先验打底 + 个体历史覆盖）。
 - 「重要」判定目前靠通道语义启发式；真正的用户相对重要性需个体历史学习（飞轮后续）。
 - 物理世界事件（炖汤）需感知（摄像头／传感器）或用户显式告知——第一刀无感知，只能靠显式意图接住（边界，呼应 PRD §8）。
+
+---
+
+## 六、veto 遥测条文（2026-12-07 增补，阶段 1 落地）
+
+> 背景：阶段 1（ROADMAP §二）schema 审计发现——veto 候选遥测缺轨迹字段、`score=0.0/uncertainty=0.0` 占位值污染分布、触发层抑制（本应 fire 却被冷却拦下）完全未记，完整率口径不全。本节为条文级裁决，已落地 `src/`（`tests/test_telemetry.py` 钉住）。
+
+### 6.1 reached_judge 语义
+
+- `Decision.reached_judge`：**False**＝judge 前被 veto（硬闸门 quiet_hours／频率预算前置检查、延迟过期）；**True**＝judge 已打分（含 judge 之后的频率预算 veto——预算 veto 发生在打分后，分数保留）。
+- 遥测记录镜像该字段；它是「该候选是否获得过分级判断」的唯一判据。
+
+### 6.2 veto 哨兵值
+
+- `reached_judge=False` 时遥测 `score`/`uncertainty` 写 **null**（JSON null）——0.0 占位会污染分数分布（veto 不是「得分为 0」）。
+- judge 后 veto（预算）保留数值分。
+- 下游统计（校准／审计／指标）须排除 null，不得当 0 处理。
+
+### 6.3 触发层抑制全漏斗记录
+
+- 超阈但被冷却拦截的事件（节律／情绪通道）**也记**：`stage="trigger_suppressed"`、`action="trigger_suppressed"`——非 judge 候选、**不进 Calibrator**。
+- 完整率口径＝全漏斗：分母为触发层全部产出（fire＋抑制），分子为唯一 candidate_id＋抑制记录；重评行是轨迹附加行，不重复计入。
+
+### 6.4 轨迹串联（candidate_id）
+
+- `candidate_id` 在 `CandidateMoment` 首次记录时惰性赋值；延迟→重评→过期共享同一 id——veto 候选轨迹完整可串。
+
+### 6.5 veto≠miss；审计标记不喂 Calibrator
+
+- veto 是硬边界非漏说（既有条文，此处正式化）：`reached_judge=False` 候选不产生反馈（`feedback()` 返回 None）。
+- 审计面用户标记（修正）**不喂 Calibrator**（保住上述语义）；喂**闸门校准提案**（人审，红线 1）——闸门反复压掉重要东西 → 参数调整提案，不自动应用。
+
+### 6.6 过期豁免条文（挂起）
+
+- 过期豁免（被 veto／过期候选是否豁免过期）**依赖 #0 veto 重评机制**（ROADMAP §七：当前 veto 候选不重评，压掉即终结）。重评机制建立后一并定义（阶段 4+ 开口前必修）；静默期不预先定义。

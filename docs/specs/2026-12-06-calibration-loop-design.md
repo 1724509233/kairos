@@ -111,3 +111,26 @@ Calibrator ◄──────────────────────
 - **重要性三维系数校准**：需反馈→维度归因。
 - **更多可校准参数**：judge 分级阈值、通道不确定性加成。
 - **真实数据接入**：testbed 现为合成流；接真实触发源后反馈才有真意义。
+
+## 九、veto 与审计标记（2026-12-07 增补，阶段 1 落地条文）
+
+> 对应决策日志 §六（veto 遥测条文）；本节记其对校准环的影响。已落地 `src/` 并测试钉住。
+
+### 9.1 veto 候选不进 Calibrator（正式化）
+
+- 硬闸门／过期 veto（`reached_judge=False`）：不产生反馈（`feedback()` 返回 `None`），不进 `Calibrator.observe()`——veto 是硬边界非漏说（§二既有裁决的字段正式化）。
+- judge 后 veto（频率预算，`reached_judge=True`）：保留数值分；现行合成反馈源对 `vetoed_by` 非空一律不产反馈（口径维持，见 §二）。
+
+### 9.2 哨兵值与统计口径
+
+- veto 记录 `score`/`uncertainty` 为 **null**（哨兵，防分布污染）；校准／审计／指标统计须排除 null，不得当 0。
+- 触发层抑制（`stage="trigger_suppressed"`）非 judge 候选、不进 Calibrator，仅用于全漏斗完整率。
+
+### 9.3 审计标记的去向
+
+- 审计面用户修正（mark）**不喂 Calibrator**（保 veto≠miss 与反馈独立性）；喂**闸门校准提案**（`AuditSurface.gate_proposals()`，人审——红线 1：结构性／先验级变更走提案人审）。
+- 闸门反复压掉重要东西（veto×important 修正累积）→ 闸门参数调整提案；**只提案，不自动应用**。
+
+### 9.4 过期豁免（挂起）
+
+- 过期豁免条文依赖 #0 veto 重评机制（ROADMAP §七），重评机制建立后一并定义；静默期不预先定义。

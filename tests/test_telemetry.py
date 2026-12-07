@@ -146,6 +146,7 @@ def test_delay_then_reeval_share_candidate_id(tel):
     rec2 = tel.record(moment, d2, t1)
     assert rec2.candidate_id == rec1.candidate_id  # 同一条轨迹
     assert rec1.action == "delay" and rec2.action == "probe"
+    assert rec2.reeval is True   # 普通重评也标 reeval（一致性修复钉住）
 
 
 # --- 5. importance 五键 dict ---

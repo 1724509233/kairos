@@ -1,7 +1,7 @@
 # Kairos 阶段 1 · 静默部署地基 Implementation Plan
 
-> **状态：🚧 进行中**（2026-12-07 开启）——前置条件已满足：PRD §4 语音延后／§8 迭代计划裁决／§9 地基期策略均已落笔（2026-12-07 修订）；隐私口径已定（元数据默认，内容需显式授权）。
-> **For agentic workers:** 按任务逐条实现，步骤用 checkbox（`- [ ]`）跟踪。波次内并行、波次间串行（见「波次结构」）。
+> **状态：✅ 机制完成**（2026-12-07）——Task 1–7 全部落地（120/120 测试绿＋demo/live-fixture/audit-CLI 回归）；波次 1 提交 `ec6a073`，波次 2＋收尾见后续提交。**余两项为用户动作**：① 人审 `data/priors.proposed.json`（11 条 pending，红线：批准后才生效）；② `python -m src.live` 实跑攒真实遥测（先验验证闸门由此闭合）。前置条件已满足：PRD §4 语音延后／§8 迭代计划裁决／§9 地基期策略均已落笔（2026-12-07 修订）；隐私口径已定（元数据默认，内容需显式授权）。
+> **For agentic workers:** 按任务逐条实现，步骤用 checkbox（`- [x]`）跟踪。波次内并行、波次间串行（见「波次结构」）。
 
 **Goal:** 不说一句话，把飞轮的「记」半边做完——触发层真实化、遥测完整、审计面可用、先验入库（ROADMAP §二）。
 
@@ -130,7 +130,7 @@ class Trigger:
 # 小结打印「触发层抑制 N 条（已记遥测，不进校准）」；docstring 注明「合成流＝测试夹具；真实采集见 src/live.py」
 ```
 
-- [ ] **Step 1: 写失败测试** `tests/test_telemetry.py`，钉住：
+- [x] **Step 1: 写失败测试** `tests/test_telemetry.py`，钉住：
   1. 硬闸门 veto 记录：`reached_judge is False`、`score is None`、`uncertainty is None`；
   2. 预算 veto（judge 后）：`reached_judge is True`、score 为数值；
   3. 过期 veto：`reached_judge is False`、`reeval is True`、score None；
@@ -138,9 +138,9 @@ class Trigger:
   5. importance dict 五键齐全，`score` 与 `Importance.score` 一致；
   6. `record_suppressed`：stage/action/score/importance 如上契约；连续两条 id 不同；
   7. 抑制事件经 `poll_all_detailed` 能被取出（用 RhythmDeviationTrigger 冷却场景构造）。
-- [ ] **Step 2: 运行确认失败** `D:\anaconda3\python.exe -m pytest tests/test_telemetry.py -v`
-- [ ] **Step 3: 实现**（按上述契约）
-- [ ] **Step 4: 运行确认通过** ＋ 回归 `D:\anaconda3\python.exe -m pytest tests/ -v`（既有 13 测试须绿）＋ `D:\anaconda3\python.exe -m src.demo --seed 42`（小结出现抑制计数，无异常）
+- [x] **Step 2: 运行确认失败** `D:\anaconda3\python.exe -m pytest tests/test_telemetry.py -v`
+- [x] **Step 3: 实现**（按上述契约）
+- [x] **Step 4: 运行确认通过** ＋ 回归 `D:\anaconda3\python.exe -m pytest tests/ -v`（既有 13 测试须绿）＋ `D:\anaconda3\python.exe -m src.demo --seed 42`（小结出现抑制计数，无异常）
 
 ---
 
@@ -195,7 +195,7 @@ class OffSwitch:
 
 所有断点类 collector 的 `poll(world)` 产出 `TriggerEvent(source="schedule_breakpoint", is_breakpoint=True, payload={"kind": "task_breakpoint", ...})`——走现有 `compute_importance`（goal 0.60/stakes 0.50 档），不新造通道。
 
-- [ ] **Step 1: 写失败测试** `tests/test_collectors.py`（FakeSystemBackend，不依赖真实系统）：
+- [x] **Step 1: 写失败测试** `tests/test_collectors.py`（FakeSystemBackend，不依赖真实系统）：
   1. 焦点切换：驻留不足 dwell 不 fire；足够后切换 fire 一次、payload 元数据正确、is_breakpoint；
   2. **隐私默认**：`allow_content=False` 时 `window_title` 从未被调用（FakeBackend 记录调用）、payload 无标题；`=True` 时标题入 payload；
   3. 空闲→活跃转换 fire；`sample_activity()` 随 idle 反向变化；
@@ -203,9 +203,9 @@ class OffSwitch:
   5. ICS：fixture 目录（tmp_path 写 .ics）解析出 start/end；未授权 summary=None、label 仅时间；授权 summary 入 label；折行/转义/全天事件；无 .ics 不报错；
   6. OffSwitch：标志文件存在 → is_off True；engage/disengage 增删文件；
   7. 非 win32 平台 WinSystemBackend 构造报错（monkeypatch sys.platform 或 try-import 路径）。
-- [ ] **Step 2: 运行确认失败**
-- [ ] **Step 3: 实现**
-- [ ] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_collectors.py -v`
+- [x] **Step 2: 运行确认失败**
+- [x] **Step 3: 实现**
+- [x] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_collectors.py -v`
 
 ---
 
@@ -241,10 +241,10 @@ class ProfileStore:                      # 画像层占位：蒸馏派生、可�
     # v0 仅提供 load_json/save_json 约定＋"derived" 标记读写；PriorsStore（Task 4）自管 I/O，不依赖本类
 ```
 
-- [ ] **Step 1: 写失败测试**：RingBuffer 容量淘汰/latest 顺序/len；EventLog append→read_all 往返、prune 只删超龄（构造 3 天前/2 天前条目，ttl=7 → 删 0；ttl=1 → 删 1）、prune 后 count 正确、空文件 read_all=[]；StorageConfig 路径派生正确、root 可注入（tmp_path）。
-- [ ] **Step 2: 运行确认失败**
-- [ ] **Step 3: 实现**
-- [ ] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_storage.py -v`
+- [x] **Step 1: 写失败测试**：RingBuffer 容量淘汰/latest 顺序/len；EventLog append→read_all 往返、prune 只删超龄（构造 3 天前/2 天前条目，ttl=7 → 删 0；ttl=1 → 删 1）、prune 后 count 正确、空文件 read_all=[]；StorageConfig 路径派生正确、root 可注入（tmp_path）。
+- [x] **Step 2: 运行确认失败**
+- [x] **Step 3: 实现**
+- [x] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_storage.py -v`
 
 ---
 
@@ -304,10 +304,10 @@ def validate_against_telemetry(entries: list[PriorEntry], records: list[dict]) -
 | env.devices | world/fact | 主力 MacBook Pro M5 Pro＋Windows 笔记本（多设备假设，待遥测验证） | vault 个人记忆·环境 |
 | rhythm.workhours | world/rhythm | 工作日白天工作 → 操作化 `{"hours": [[9, 18]]}`（具体钟点未记载 → 低置信，待遥测学习；文献节律先验兜底） | vault 个人记忆·环境（推断） |
 
-- [ ] **Step 1: 写失败测试**：propose 强制 pending；approve 后 effective 才含该条；reject 永不生效；decay 权重随 age 单调降；stale 边界（age=2×half_life）；validate 三种 verdict＋零记录不崩溃；load 缺失文件/坏 JSON 的处理（坏 JSON → 报错清晰）。
-- [ ] **Step 2: 运行确认失败**
-- [ ] **Step 3: 实现**
-- [ ] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_priors.py -v`
+- [x] **Step 1: 写失败测试**：propose 强制 pending；approve 后 effective 才含该条；reject 永不生效；decay 权重随 age 单调降；stale 边界（age=2×half_life）；validate 三种 verdict＋零记录不崩溃；load 缺失文件/坏 JSON 的处理（坏 JSON → 报错清晰）。
+- [x] **Step 2: 运行确认失败**
+- [x] **Step 3: 实现**
+- [x] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_priors.py -v`
 
 ---
 
@@ -362,10 +362,10 @@ class AuditSurface:
     def reviewed_ids(self) -> set[str]   # 已消费（被 mark 过）的 candidate_id——供剧场指数
 ```
 
-- [ ] **Step 1: 写失败测试** `tests/test_metrics.py`：完整率（含 emitted=0→None、重评行不重复计）；veto 轨迹（断链检出）；剧场指数（0 消费→1.0，全消费→0.0，total=0→None）；复发率（窗口内/外、无修正→None）；composite 任一 None→None。
-- [ ] **Step 2: 写失败测试** `tests/test_audit.py`：分诊三类归属（阈值边缘/低置信/先验冲突入必看；veto 全入 vetoed）；digest 含「被压 N 条」＋指标区＋解释；mark 即时落盘＋不触碰 Calibrator（构造时不接收 calibrator 参数即结构保证＋断言 corrections 文件）；gate_proposals 只对 veto×important 修正出提案；剧场指数消费者闭环（mark 后 reviewed_ids 增长）。
-- [ ] **Step 3: 实现**
-- [ ] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_audit.py tests/test_metrics.py -v` ＋ 全量回归
+- [x] **Step 1: 写失败测试** `tests/test_metrics.py`：完整率（含 emitted=0→None、重评行不重复计）；veto 轨迹（断链检出）；剧场指数（0 消费→1.0，全消费→0.0，total=0→None）；复发率（窗口内/外、无修正→None）；composite 任一 None→None。
+- [x] **Step 2: 写失败测试** `tests/test_audit.py`：分诊三类归属（阈值边缘/低置信/先验冲突入必看；veto 全入 vetoed）；digest 含「被压 N 条」＋指标区＋解释；mark 即时落盘＋不触碰 Calibrator（构造时不接收 calibrator 参数即结构保证＋断言 corrections 文件）；gate_proposals 只对 veto×important 修正出提案；剧场指数消费者闭环（mark 后 reviewed_ids 增长）。
+- [x] **Step 3: 实现**
+- [x] **Step 4: 运行确认通过** `D:\anaconda3\python.exe -m pytest tests/test_audit.py tests/test_metrics.py -v` ＋ 全量回归
 
 ---
 
@@ -386,17 +386,17 @@ python -m src.live [--minutes 60] [--calendar-dir DIR] [--data-dir data] [--fixt
 - `--minutes N`：限时运行（默认 60），到点收尾打印小结（候选数/动作分布/被压数/遥测路径）——小结是运维日志，不是给用户的话。
 - quiet hours 闸门照常（虽然静默期无开口，决策仍分级记录）。
 
-- [ ] **Step 1: 写失败测试** `tests/test_live.py`：`--fixture --minutes 1 --tick-seconds 0`（或注入 clock）跑通不崩；OffSwitch 置位→立即退出；数据文件落盘位置正确（tmp data-dir）；非 win32 默认后端报错路径（monkeypatch）。
-- [ ] **Step 2: 实现**
-- [ ] **Step 3: 运行验证** `D:\anaconda3\python.exe -m pytest tests/test_live.py -v` ＋ `D:\anaconda3\python.exe -m src.live --fixture --minutes 2 --tick-seconds 1 --data-dir .temp/live_fixture`（真实模式在用户 Windows 机上由用户实跑，本计划不代跑）
+- [x] **Step 1: 写失败测试** `tests/test_live.py`：`--fixture --minutes 1 --tick-seconds 0`（或注入 clock）跑通不崩；OffSwitch 置位→立即退出；数据文件落盘位置正确（tmp data-dir）；非 win32 默认后端报错路径（monkeypatch）。
+- [x] **Step 2: 实现**
+- [x] **Step 3: 运行验证** `D:\anaconda3\python.exe -m pytest tests/test_live.py -v` ＋ `D:\anaconda3\python.exe -m src.live --fixture --minutes 2 --tick-seconds 1 --data-dir .temp/live_fixture`（真实模式在用户 Windows 机上由用户实跑，本计划不代跑）
 
 ---
 
 ### Task 7: 条文落笔（工作项 1.7）——编排者收尾时做
 
-- [ ] 决策日志 `docs/decisions/2026-12-06-design-decisions.md` 增补 §六「veto 遥测条文（2026-12-07 增补）」：reached_judge 语义；veto 哨兵（score/uncertainty=null）；触发层抑制全漏斗记录（trigger_suppressed，非 judge 候选、不进 Calibrator）；veto≠miss；审计标记不喂 Calibrator、喂闸门校准提案（人审）；**过期豁免条文挂起**（依赖 #0 veto 重评机制，ROADMAP §七）。
-- [ ] 校准 spec `docs/specs/2026-12-06-calibration-loop-design.md` 增补对应节：veto 候选不进 Calibrator（reached_judge=False → feedback None 的正式化）；审计修正的去向（闸门校准提案，人审）。
-- [ ] ROADMAP §二 出口闸门勾选＋§七 相关挂账状态更新（审计面载体＝每日归纳页已定；修正生效速度＝即时＋复发率对冲已定）。
+- [x] 决策日志 `docs/decisions/2026-12-06-design-decisions.md` 增补 §六「veto 遥测条文（2026-12-07 增补）」：reached_judge 语义；veto 哨兵（score/uncertainty=null）；触发层抑制全漏斗记录（trigger_suppressed，非 judge 候选、不进 Calibrator）；veto≠miss；审计标记不喂 Calibrator、喂闸门校准提案（人审）；**过期豁免条文挂起**（依赖 #0 veto 重评机制，ROADMAP §七）。
+- [x] 校准 spec `docs/specs/2026-12-06-calibration-loop-design.md` 增补对应节：veto 候选不进 Calibrator（reached_judge=False → feedback None 的正式化）；审计修正的去向（闸门校准提案，人审）。
+- [x] ROADMAP §二 出口闸门勾选＋§七 相关挂账状态更新（审计面载体＝每日归纳页已定；修正生效速度＝即时＋复发率对冲已定）。
 
 ---
 
