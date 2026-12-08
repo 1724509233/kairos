@@ -9,10 +9,13 @@
 """
 from datetime import datetime, timedelta
 
+import pytest
+
 from kairos.audit.metrics import (
     composite_metric,
     completeness_rate,
     correction_rate,
+    probe_response_rate,
     recurrence_rate,
     theater_index,
     veto_trajectory,
@@ -207,3 +210,24 @@ def test_composite_any_none_returns_none():
     assert composite_metric(None, 0.5) is None
     assert composite_metric(0.5, None) is None
     assert composite_metric(0.5, 0.4) == 0.2
+
+
+# ---------------------------------------------------------------- 探针应答率（G9）
+
+def test_probe_response_rate():
+    """已答/已问；无探针行 → None（无数据不记 0/1，与剧场指数同口径）。"""
+    assert probe_response_rate([]) is None
+    # 缺 candidate_id/probe_type 的行不计
+    assert probe_response_rate([{"answer": "x"}, {"candidate_id": "a"}]) is None
+    lines = [
+        {"candidate_id": "a", "probe_type": "A", "answer": None},
+        {"candidate_id": "a", "probe_type": "B", "answer": "值得知晓"},
+        {"candidate_id": "b", "probe_type": "A", "answer": "能接受"},
+    ]
+    assert probe_response_rate(lines) == pytest.approx(2 / 3)
+    # 去重取最新状态：同 (cid,type) 后行已答 → 该问计入已答（分母不重复计）
+    lines.append({"candidate_id": "a", "probe_type": "A", "answer": "能接受"})
+    assert probe_response_rate(lines) == pytest.approx(1.0)
+    # 新挂起问题 → 3/4
+    lines.append({"candidate_id": "c", "probe_type": "A", "answer": None})
+    assert probe_response_rate(lines) == pytest.approx(3 / 4)

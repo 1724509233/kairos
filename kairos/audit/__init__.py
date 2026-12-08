@@ -5,6 +5,7 @@ from .metrics import (
     composite_metric,
     completeness_rate,
     correction_rate,
+    probe_response_rate,
     recurrence_rate,
     theater_index,
     veto_trajectory,

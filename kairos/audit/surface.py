@@ -22,6 +22,7 @@ from .metrics import (
     composite_metric,
     completeness_rate,
     correction_rate,
+    probe_response_rate,
     recurrence_rate,
     theater_index,
     veto_trajectory,
@@ -94,17 +95,22 @@ class AuditSurface:
 
     结构隔离：构造参数里没有 Calibrator——标记不喂校准环（保 veto≠miss）。
     ``emitted`` 为触发层产出计数（可选）：None 时指标区完整率显示「—」。
+    ``probe_records`` 为探针台账行（可选，data/probes.jsonl——audit 不
+    import probe 包，纯 dict 数据注入）：None 时指标区不显示探针应答率。
     """
 
     def __init__(self, records: list[dict], corrections_path: Path,
                  priors: Optional[list[PriorEntry]] = None,
                  now: Optional[datetime] = None,
-                 emitted: Optional[int] = None) -> None:
+                 emitted: Optional[int] = None,
+                 probe_records: Optional[list[dict]] = None) -> None:
         self.records = list(records)
         self.corrections_path = Path(corrections_path)
         self.priors = list(priors or [])
         self.now = now or datetime.now()
         self.emitted = emitted
+        self.probe_records = (list(probe_records)
+                              if probe_records is not None else None)
         self.corrections: list[Correction] = self._load_corrections()
 
     # ------------------------------------------------------------ 修正持久化
@@ -372,16 +378,23 @@ class AuditSurface:
         else:
             comp_line = "- 完整率：—（需触发层产出计数——该记的候选都记全了吗）"
         ti = theater_index(len(t["must_see"]), must_reviewed)
-        return [
+        lines = [
             "## 指标",
             comp_line,
             f"- veto 轨迹：完整率 {_fmt(vt_rate)} · 断链 {len(vt_broken)} 条"
             f" —— 延迟候选有没有「后来怎么着」的下文",
             f"- 剧场指数：{_fmt(ti)}（必看 {len(t['must_see'])}，已消费 {must_reviewed}）"
             f" —— 必看里你实际翻了多少（防日报沦为摆设）",
-            f"- 修正率 {_fmt(cr)} × 复发率 {_fmt(rr)} ＝ 复合 {_fmt(comp)}"
-            f" —— 你纠正了多少·纠正后又犯多少",
         ]
+        if self.probe_records is not None:
+            # 探针应答率（G9 健康指标，与剧场指数并列）——台账行注入，audit 不依赖 probe 包
+            lines.append(
+                f"- 探针应答率：{_fmt(probe_response_rate(self.probe_records))}"
+                f"（已答/已问） —— 问出去的问题你答了多少（合规风险监控）")
+        lines.append(
+            f"- 修正率 {_fmt(cr)} × 复发率 {_fmt(rr)} ＝ 复合 {_fmt(comp)}"
+            f" —— 你纠正了多少·纠正后又犯多少")
+        return lines
 
 
 # ---------------------------------------------------------------- CLI
@@ -398,6 +411,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="修正 JSONL 路径")
     parser.add_argument("--priors", default="data/user_priors.json",
                         help="先验 JSON 路径")
+    parser.add_argument("--probes", default="data/probes.jsonl",
+                        help="探针台账 JSONL 路径（探针应答率指标；不存在 → 指标区不显示该行）")
     parser.add_argument("--date", default=datetime.now().date().isoformat(),
                         help="归纳日期 YYYY-MM-DD（默认今天）")
     parser.add_argument("--out", default=None, help="可选：归纳写入文件路径")
@@ -410,7 +425,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                   if e.review == REVIEW_APPROVED]
     except ValueError as exc:
         print(f"[warn] 先验文件不可用，按空先验归纳：{exc}")
-    surface = AuditSurface(records, Path(args.corrections), priors=priors)
+    probes_path = Path(args.probes)
+    probe_records = _read_jsonl(probes_path) if probes_path.exists() else None
+    surface = AuditSurface(records, Path(args.corrections), priors=priors,
+                           probe_records=probe_records)
     digest = surface.daily_digest(args.date)
     print(digest)
     if args.out:

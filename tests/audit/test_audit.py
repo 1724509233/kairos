@@ -43,9 +43,10 @@ def corr_path(tmp_path):
     return tmp_path / "corrections.jsonl"
 
 
-def _surface(records, corr_path, priors=None, now=None):
+def _surface(records, corr_path, priors=None, now=None, probe_records=None):
     return AuditSurface(records, corr_path, priors=priors,
-                        now=now or datetime(2026, 12, 7))
+                        now=now or datetime(2026, 12, 7),
+                        probe_records=probe_records)
 
 
 # ---------------------------------------------------------------- 分诊
@@ -140,6 +141,21 @@ def test_digest_contains_suppressed_count_and_metrics(corr_path):
     assert "剧场指数" in digest
     assert "修正率" in digest
     assert "为什么值得看" in digest or "## 必看" in digest
+
+
+def test_digest_probe_rate_line_optional(corr_path):
+    """探针应答率入健康指标（与剧场指数并列 · G9）——probe_records 注入才显示
+    （audit 结构上不依赖 probe 包，纯 dict 数据注入；不注入 → 不显示，非破坏）。"""
+    records = [_rec("n1")]
+    probes = [
+        {"candidate_id": "p1", "probe_type": "A", "answer": None},
+        {"candidate_id": "p1", "probe_type": "B", "answer": "值得知晓"},
+    ]
+    d_with = _surface(records, corr_path, probe_records=probes).daily_digest("2026-12-06")
+    assert "探针应答率" in d_with and "0.50" in d_with   # 1/2 已答
+    assert "剧场指数" in d_with                           # 与剧场指数并列（指标区）
+    d_without = _surface(records, corr_path).daily_digest("2026-12-06")
+    assert "探针应答率" not in d_without
 
 
 def test_digest_empty_records_no_crash(corr_path):

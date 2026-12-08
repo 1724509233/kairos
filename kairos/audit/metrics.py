@@ -150,3 +150,24 @@ def composite_metric(cr: Optional[float], rr: Optional[float]) -> Optional[float
     if cr is None or rr is None:
         return None
     return cr * rr
+
+
+def probe_response_rate(probe_records: list[dict]) -> Optional[float]:
+    """探针应答率＝已答/已问（G9 健康指标，与剧场指数并列——规格 §九）。
+
+    口径：probes.jsonl 台账一问一行（batch 写挂起行、answer 命令就地填入
+    用户真实回答）；按 (candidate_id, probe_type) 去重取最新行；已答＝
+    answer 非 None。文献合规悬崖：无激励重问卷仅 ~23% 应答（Sarker
+    UbiComp 2014）——n=1 稀疏探针无激励，应答率是真实合规风险，须监控。
+    探针行空 → None（无数据不记 0/1——与剧场指数同口径）。
+    """
+    latest: dict[tuple, dict] = {}
+    for r in probe_records:
+        cid = r.get("candidate_id")
+        ptype = r.get("probe_type")
+        if cid and ptype:
+            latest[(cid, ptype)] = r          # 后行覆盖前行 → 最新状态
+    if not latest:
+        return None
+    answered = sum(1 for r in latest.values() if r.get("answer") is not None)
+    return answered / len(latest)
