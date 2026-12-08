@@ -74,7 +74,7 @@
 | 2.4 | md-repo 裁决流水对接 | adopt/reject＝现成「这条主动动作帮到你了/没帮到」标签；拒因文本＝免费标注；kairos 生产候选，md-repo 管道治理，用户一个入口裁决。**就绪度挂账**（见 §七，三项目未打通） | 跨项目 | 决策篇 §三＋审计篇 §五 |
 | 2.5 | 三子项 | 切点定义/LLM-延迟顺序/LLM 带自校准（谁裁决裁决者） | 等真信号 | 决策篇 张力一 |
 | 2.6 | 另两分歧顺带裁决 | 控制权 vs judge 打磨（随轨 B 控制面）；纯静默 vs 例行交付（静默期观察，晨间简报作候选） | 顺带 | 决策日志 §二 |
-| 2.7 | 认知负荷代理／专注度感知 | 现状：focus＝0.3 占位常量（`live.py FOCUS_V0`，docstring 注「专注度感知暂缓」），键鼠活跃度 `sample_activity()` 真实采样却只进遥测 context、不进决策——judge 成本＝`0.20＋0.30×focus`（`judge.py`），focus 恒定故恒 0.29，与用户此刻负荷无关；`compute_importance` 亦不读 activity。**方向：activity 聚合成真实 focus（替换 0.3）**——成本式已含 focus 加权，真实 focus 即让打断成本负荷感知，是「从记录升级为消费」第一步，并为 §五 NEVA ECA 显式成本比较（重型版）铺路。**依赖：遥测 context 已在积累（launchd 每小时采集），无需新增采集面**；建议先记录代理、对真值（自报／探针）验证后再进成本 | 聚合／代理现在可启（数据在积累）；进成本等真值验证 | vault 核对＋研究综述（Hudson 2003·Iqbal & Bailey 2005/2007）＋阶段 1 计划收尾决策 5 |
+| 2.7 | 认知负荷代理（activity）与专注度（focus）独立——勿互相冒充 | `WorldState` 两字段**正交**、不可合并。**focus（专注度）**＝注意力在哪／多集中→judge 成本维度（`0.20＋0.30×focus`），现 **0.3 占位常量**（`live.py FOCUS_V0`），属**感知管线**、暂缓是已定决策（阶段 1 计划收尾决策 5），**维持常量不动**，真专注度感知＝另立工作项（感知管线启动时再立）。**activity（认知负荷代理）**＝脑子此刻扛多少活（忙闲），键鼠活跃度只是**廉价代理**（现 `sample_activity()` 仅 idle_seconds 空闲／活跃二值，测「有没有动」非「忙到什么程度」），**与 focus 正交**（专注刷手机＝focus 高负荷低；狂切八窗口＝负荷高 focus 分散）。**红线：勿用 activity 聚合冒充 focus**——等于用忙闲冒充专注、把暂缓的感知决策悄悄变回实现、引入错误语义绑定。**落点**：activity 作负荷代理进遥测 context（并驱动 `RhythmDeviationTrigger` 节律偏离），**不参与 focus 计算**；**若轨 A 要让负荷影响 judge 成本＝直接 activity→judge 消费，与 focus 无关、不经 focus 字段中转**。**验收**：系统能分清「这人很忙」（负荷／activity）与「这人在专注」（focus）——两信号缺一即不及格；activity 冒充 focus 恰恰分不清 | focus 感知＝等感知管线（另立条目）；activity→judge 成本侧＝轨 A 可选（直接消费、不经 focus） | 阶段 1 计划收尾决策 5＋本次纠正（focus／activity 正交）＋Hudson 2003／Iqbal & Bailey 2005/2007 |
 
 **轨 A 出口闸门**：
 
