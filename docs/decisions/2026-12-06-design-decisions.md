@@ -35,7 +35,7 @@
 ## 四、拒绝 / 警惕
 
 - **拒**：情绪突变主触发；接话率/engagement 作奖励；语音默认通道；新硬件形态。
-- **警惕（入 spec 前回溯一手源）**：MD-A 的「An (2026)」引用未核实；DOCX 的 PITCH/Sensible Agent 数字系二手；MD-B 的 ✅ 是自评非核实。
+- **警惕（入 spec 前回溯一手源）**：~~MD-A 的「An (2026)」引用未核实~~ **已销账（2026-12-08）——TMLR 2026 已收录（官方 walkthrough 佐证），转述吻合；按 survey 级别引用（21/50 参考文献为未评审 preprint），非一手实证**；DOCX 的 PITCH/Sensible Agent 数字系二手；MD-B 的 ✅ 是自评非核实（后两者仍未核实，入 spec 前须回溯一手源）。
 
 ---
 

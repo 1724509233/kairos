@@ -51,3 +51,4 @@ Kairos 是旧项目 **Fairy** 的重启，是 opencode（代码/研发）与 md-
 
 - 旧仓库已**归档冻结**，不要改动；Kairos 的一切工作都在本仓库进行。
 - 本仓库的 vault 归档链路（md-archive）尚未配置，需求文档归档暂缓。
+- **冻结文档相对日期惯例**（2026-12-08 口头讨论确立）：冻结文档（ROADMAP／design-decisions／research-synthesis／specs／plans 等 archive_frozen 件）**禁用「今天／明天／次日」等相对日期词、一律绝对化**——冻结后相对日期随时间失效；另有一条 watchdog 警告提案（对新入库冻结文档中的相对日期词发警告，工具未建）。
