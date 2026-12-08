@@ -146,6 +146,33 @@ def test_main_end_to_end(tmp_path):
     assert main(["--data-dir", data, "approve", "nope"]) == 1  # 缺 key → 非零
 
 
+# ---------------------------------------------------------------- validate
+
+def test_validate_confirmed_and_log(tmp_path, capsys):
+    import json as _json
+    live = PriorsStore(tmp_path / "user_priors.json")
+    live.save([_entry("r1", REVIEW_APPROVED, kind="rhythm",
+                      value={"hours": [[9, 18]]})])
+    recs = [{"context": {"hour": 10}} for _ in range(6)]  # 全覆盖 → confirmed
+    (tmp_path / "telemetry.jsonl").write_text(
+        "\n".join(_json.dumps(r) for r in recs), encoding="utf-8")
+    assert main(["--data-dir", str(tmp_path), "validate", "--log"]) == 0
+    out = capsys.readouterr().out
+    assert "confirmed" in out and "r1" in out
+    line = _json.loads((tmp_path / "validation.log").read_text(encoding="utf-8"))
+    assert line["n_records"] == 6 and line["hits"][0]["key"] == "r1"
+
+
+def test_validate_missing_telemetry_is_graceful(tmp_path, capsys):
+    live = PriorsStore(tmp_path / "user_priors.json")
+    live.save([_entry("r1", REVIEW_APPROVED, kind="rhythm",
+                      value={"hours": [[9, 18]]})])
+    # 无遥测文件 → 不崩溃，全 insufficient_data，退出 0
+    assert main(["--data-dir", str(tmp_path), "validate"]) == 0
+    out = capsys.readouterr().out
+    assert "遥测文件缺失" in out and "无新 verdict" in out
+
+
 def test_main_default_command_is_list(tmp_path, capsys):
     proposed = PriorsStore(tmp_path / "priors.proposed.json")
     proposed.save([_entry("aaa", REVIEW_APPROVED), _entry("bbb")])

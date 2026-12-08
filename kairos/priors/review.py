@@ -7,13 +7,15 @@
 的条目原样保留（合并语义，不整体替换）。
 
 运行（仓库根目录）：
-    python -m kairos.priors [--data-dir data] list|approve|reject|sync|review
+    python -m kairos.priors [--data-dir data] list|approve|reject|sync|review|validate
 
 - list（默认）：列 pending 条目全文（--all 含已审）；
 - approve/reject <key>...：定夺（缺 key → 退出码 1）；
 - sync：approved→生效库（审计面 `python -m kairos.audit` 默认消费
   data/user_priors.json）；
-- review：交互逐条审（y 批准 / n 否决 / 其他跳过 / q 退出或 EOF）。
+- review：交互逐条审（y 批准 / n 否决 / 其他跳过 / q 退出或 EOF）；
+- validate：生效先验 vs 遥测（validate_against_telemetry），打印 verdict；
+  --log 追加 JSON 摘要到 data/validation.log（闸门 4 证据积累）。
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -31,6 +34,7 @@ from .store import (
     PriorEntry,
     PriorsStore,
 )
+from .validate import validate_against_telemetry
 
 _REVIEWABLE = (REVIEW_APPROVED, REVIEW_REJECTED)
 
@@ -79,6 +83,31 @@ def sync_priors(proposed: PriorsStore, live: PriorsStore) -> dict:
     if promoted or revoked:
         live.save(list(entries.values()))
     return {"promoted": promoted, "revoked": revoked, "live_total": len(entries)}
+
+
+# ---------------------------------------------------------------- 遥测验证
+
+def run_validate(live: PriorsStore, records: list[dict], *,
+                 log_path: Optional[Path] = None,
+                 today: Optional[str] = None) -> dict:
+    """生效先验 vs 遥测：verdict 汇总；log_path 给定时追加一行 JSON 摘要。
+
+    零遥测/零先验都不崩溃（validate_against_telemetry 契约）。
+    """
+    results = validate_against_telemetry(live.load(), records)
+    hits = [r for r in results if r["verdict"] != "insufficient_data"]
+    summary = {
+        "date": today or date.today().isoformat(),
+        "n_records": len(records),
+        "n_priors": len(results),
+        "hits": [{"key": r["key"], "verdict": r["verdict"], "note": r["note"]}
+                 for r in hits],
+    }
+    if log_path is not None:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(summary, ensure_ascii=False) + "\n")
+    return summary
 
 
 # ---------------------------------------------------------------- 渲染
@@ -170,6 +199,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_reject.add_argument("keys", nargs="+")
     sub.add_parser("sync", help="approved→生效库 user_priors.json（rejected 撤销同 key）")
     sub.add_parser("review", help="交互逐条审 pending")
+    p_val = sub.add_parser("validate", help="生效先验 vs 遥测（verdict 汇总）")
+    p_val.add_argument("--telemetry", default=None,
+                       help="遥测 JSONL（默认 <data-dir>/telemetry.jsonl）")
+    p_val.add_argument("--log", action="store_true",
+                       help="追加 JSON 摘要到 <data-dir>/validation.log")
     return parser
 
 
@@ -214,6 +248,27 @@ def main(argv: Optional[list[str]] = None) -> int:
     if command == "review":
         interactive_review(proposed)
         print("提示：定夺后运行 `python -m kairos.priors sync` 迁入生效库。")
+        return 0
+
+    if command == "validate":
+        telemetry = Path(args.telemetry) if args.telemetry else data_dir / "telemetry.jsonl"
+        records: list[dict] = []
+        if telemetry.exists():
+            records = [json.loads(line) for line in
+                       telemetry.read_text(encoding="utf-8").splitlines() if line.strip()]
+        else:
+            print(f"[warn] 遥测文件缺失，按零记录验证：{telemetry}")
+        summary = run_validate(
+            live, records,
+            log_path=(data_dir / "validation.log") if args.log else None)
+        print(f"遥测 {summary['n_records']} 条 × 生效先验 {summary['n_priors']} 条 → "
+              f"非未决 verdict {len(summary['hits'])} 条")
+        for hit in summary["hits"]:
+            print(f"  [{hit['verdict']}] {hit['key']}：{hit['note']}")
+        if not summary["hits"]:
+            print("（无新 verdict——攒够样本后再验；insufficient_data 不算闭合）")
+        if args.log:
+            print(f"摘要已追加：{data_dir / 'validation.log'}")
         return 0
 
     return 0  # pragma: no cover（argparse 已穷举）
