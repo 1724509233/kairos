@@ -217,19 +217,22 @@ class AuditSurface:
         reasons: list[str] = []
         conf = r.get("confidence")
         if isinstance(conf, (int, float)) and conf < LOW_CONFIDENCE:
-            reasons.append(f"低置信度（{conf:.2f} < {LOW_CONFIDENCE}）")
+            reasons.append(f"把握不足（置信度 {conf:.2f}＜{LOW_CONFIDENCE}）——系统自己拿不准，值得你复核")
         score = r.get("score")
         if isinstance(score, (int, float)):
             for thr in TIER_THRESHOLDS:
                 if abs(score - thr) <= EDGE_TOLERANCE:
-                    reasons.append(f"score 贴近分级阈值 {thr}（±{EDGE_TOLERANCE}）")
+                    reasons.append(
+                        f"综合分 {score} 正好压在分档线 {thr} 上（±{EDGE_TOLERANCE}）"
+                        f"——这种卡线判断最容易判错，值得你复核")
                     break
         imp = r.get("importance")
         iscore = imp.get("score") if isinstance(imp, dict) else None
         if (isinstance(iscore, (int, float))
                 and abs(iscore - IMPORTANCE_THRESHOLD) <= EDGE_TOLERANCE):
             reasons.append(
-                f"importance.score 贴近 {IMPORTANCE_THRESHOLD}（±{EDGE_TOLERANCE}）")
+                f"重要性 {iscore} 贴着「重要必达」线 {IMPORTANCE_THRESHOLD}"
+                f"（±{EDGE_TOLERANCE}）——差一点就强制开口，值得看")
         cid = r.get("candidate_id")
         if cid in conflict_reasons:
             reasons.extend(conflict_reasons[cid])
@@ -256,7 +259,8 @@ class AuditSurface:
                 if self._contradicts(entry, r):
                     cid = r.get("candidate_id") or ""
                     related.setdefault(cid, []).append(
-                        f"先验冲突：{entry.key}（{res.get('note', '')}）")
+                        f"先验冲突：{entry.key}（{res.get('note', '')}）"
+                        f"——数据和你的先验对不上，值得复核")
         return related
 
     @staticmethod
@@ -363,16 +367,20 @@ class AuditSurface:
         vt_rate, vt_broken = veto_trajectory(self.records)
 
         if self.emitted is not None:
-            comp_line = f"- 完整率：{_fmt(completeness_rate(self.emitted, self.records))}"
+            comp_line = (f"- 完整率：{_fmt(completeness_rate(self.emitted, self.records))}"
+                         f" —— 该记的候选都记全了吗（红线指标）")
         else:
-            comp_line = "- 完整率：—（需触发层产出计数）"
+            comp_line = "- 完整率：—（需触发层产出计数——该记的候选都记全了吗）"
         ti = theater_index(len(t["must_see"]), must_reviewed)
         return [
             "## 指标",
             comp_line,
-            f"- veto 轨迹：完整率 {_fmt(vt_rate)} · 断链 {len(vt_broken)} 条",
-            f"- 剧场指数：{_fmt(ti)}（必看 {len(t['must_see'])}，已消费 {must_reviewed}）",
-            f"- 修正率 {_fmt(cr)} × 复发率 {_fmt(rr)} ＝ 复合 {_fmt(comp)}",
+            f"- veto 轨迹：完整率 {_fmt(vt_rate)} · 断链 {len(vt_broken)} 条"
+            f" —— 延迟候选有没有「后来怎么着」的下文",
+            f"- 剧场指数：{_fmt(ti)}（必看 {len(t['must_see'])}，已消费 {must_reviewed}）"
+            f" —— 必看里你实际翻了多少（防日报沦为摆设）",
+            f"- 修正率 {_fmt(cr)} × 复发率 {_fmt(rr)} ＝ 复合 {_fmt(comp)}"
+            f" —— 你纠正了多少·纠正后又犯多少",
         ]
 
 
