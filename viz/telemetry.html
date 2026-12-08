@@ -274,20 +274,13 @@ main{max-width:1280px;margin:0 auto;padding:6px 20px 40px}
 .rec .c-cid{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right}
 .rec.expanded{background:var(--panel3)}
 
-/* 展开详情 */
+/* 展开详情（下钻骨架；组件样式见「下钻：为什么是这个动作」段） */
 .rec-detail{border-bottom:1px solid var(--border);background:var(--panel2);padding:16px;animation:viewIn .2s ease-out}
-.rd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.rd-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
-.rd-box .t{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
-.rd-box .t::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.6}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px;border-bottom:1px dashed rgba(33,42,58,.6)}
 .kv:last-child{border-bottom:none}
 .kv .k{color:var(--muted);flex:none}
 .kv .v{color:var(--text2);text-align:right;min-width:0;overflow-wrap:anywhere}
 .kv .v.mono{font-family:var(--mono);font-size:12px}
-.big-action{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.big-action .word{font-size:21px;font-weight:700}
-.reason-text{font-size:13px;color:var(--text2);background:var(--panel3);border-radius:6px;padding:8px 10px;margin-top:8px;overflow-wrap:anywhere}
 .imp-row{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:center;padding:3px 0;font-size:12px}
 .imp-row .k{color:var(--muted)}
 .imp-track{height:7px;background:var(--panel3);border-radius:4px;overflow:hidden}
@@ -372,6 +365,136 @@ details.srcs li{font-family:var(--mono);font-size:11px;padding:2px 0;overflow-wr
 footer{max-width:1280px;margin:0 auto;padding:18px 20px 34px;font-size:11px;color:var(--faint);line-height:1.8;border-top:1px solid var(--border)}
 footer b{color:var(--muted);font-weight:500}
 
+/* ---------- 下钻：为什么是这个动作（叙述优先 IA） ---------- */
+.rd-stack{display:flex;flex-direction:column;gap:10px}
+.rd-sec{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:13px 15px}
+.rd-sec>.t{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-bottom:9px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rd-sec>.t::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.6;flex:none;align-self:center}
+.rd-sec>.t .sub{font-size:10.5px;color:var(--faint);letter-spacing:0;font-weight:400}
+/* 动作卡 */
+.why-card{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--wc,var(--accent));border-radius:8px;padding:13px 15px}
+.why-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.why-word{font-size:22px;font-weight:700;line-height:1.25}
+.why-meaning{font-size:13px;color:var(--text2);flex:1 1 200px;min-width:0}
+.why-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.why-lead{font-size:13.5px;color:var(--text);line-height:1.8;margin-top:10px}
+.why-lead p{margin:0 0 6px}
+.why-lead p:last-child{margin-bottom:0}
+.why-lead b{font-family:var(--mono);color:var(--accent);font-weight:600}
+.why-lead .dim{color:var(--muted)}
+.why-reason{margin-top:10px;font-size:12px;color:var(--text2);background:var(--panel3);border-left:2px solid var(--border2);border-radius:0 6px 6px 0;padding:7px 10px;overflow-wrap:anywhere}
+.why-reason .rl{color:var(--faint);font-size:11px;display:block;margin-bottom:2px}
+/* 规则链（镜像 judge.py L105-122，命中即停） */
+.rule-chain{margin-top:12px;border-top:1px dashed var(--border);padding-top:9px}
+.rule-chain .rch{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.rule-chain .rch .hint2{color:var(--faint);letter-spacing:0}
+.rule-step{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 9px;border-radius:7px;font-size:12.5px;border-left:3px solid transparent;margin-bottom:2px}
+.rule-step .rn{font-weight:700;color:var(--faint);flex:none;font-family:var(--mono);font-size:11px}
+.rule-step .rname{font-weight:600;color:var(--text2);flex:none}
+.rule-step .rplain{color:var(--faint);font-size:11.5px;flex:1 1 100%;margin-top:-1px}
+.rule-step.hit .rplain{display:none}
+.rule-step .rc{color:var(--muted);flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.rule-step .rs{flex:none;font-family:var(--mono);font-size:11px}
+.rule-step.hit{background:var(--panel3)}
+.rule-step.miss{opacity:.85}
+.rule-step.skip{opacity:.42}
+.rule-step.nodata .rc{color:var(--warn)}
+.rtag{display:inline-block;padding:0 7px;border-radius:10px;font-size:10.5px;line-height:17px;border:1px solid var(--border2);color:var(--muted);white-space:nowrap}
+.rtag.ok{color:var(--good);border-color:rgba(111,194,136,.4);background:rgba(111,194,136,.08)}
+.rtag.warn{color:var(--warn);border-color:rgba(224,164,88,.4);background:rgba(224,164,88,.08)}
+.rtag.bad{color:var(--bad);border-color:rgba(217,112,95,.4);background:rgba(217,112,95,.08)}
+/* 阈值带（0–1 分轴＋把握缺口轴） */
+.axis-block{margin-top:4px}
+.axis-cap{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.axis-cap .ax-note{color:var(--faint)}
+.axis-track{position:relative;height:22px;border-radius:6px;background:var(--panel3);margin:18px 0 7px}
+.axis-band{position:absolute;top:0;bottom:0;display:block}
+.axis-band.r0{border-radius:6px 0 0 6px}
+.axis-band.rl{border-radius:0 6px 6px 0}
+.axis-band.hot{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.axis-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:rgba(233,236,242,.5);border-radius:1px;transform:translateX(-50%)}
+.axis-tick.soft{background:rgba(233,236,242,.22)}
+.axis-needle{position:absolute;top:-7px;bottom:-3px;width:2px;background:var(--text);border-radius:1px;transform:translateX(-50%)}
+.axis-needle b{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text);background:var(--panel2);border:1px solid var(--border2);border-radius:5px;padding:0 6px;line-height:16px;white-space:nowrap}
+.axis-needle.mk-l b{left:0;transform:none}
+.axis-needle.mk-r b{left:auto;right:0;transform:none}
+.axis-needle.u{background:var(--info)}
+.axis-unc{height:12px;margin-top:28px;margin-bottom:24px}
+/* unc 轴的旗标放轨道下方（上方留给标题行，避免与长标题相撞） */
+.axis-unc .axis-needle b{top:auto;bottom:-19px}
+.axis-unc-zone{position:absolute;top:0;bottom:0}
+.axis-unc-zone.r0{background:rgba(111,194,136,.15);border-radius:6px 0 0 6px}
+.axis-unc-zone.rl{background:rgba(217,112,95,.2);border-radius:0 6px 6px 0}
+.axis-legend{display:flex;gap:5px 14px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.axis-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+/* 分拆解（收益/成本/把握缺口） */
+.bd-line{display:flex;gap:10px;align-items:baseline;padding:4px 0;font-size:12.5px;flex-wrap:wrap}
+.bd-line .bk{color:var(--muted);flex:none;min-width:64px}
+.bd-line .bv{color:var(--text2);flex:1;min-width:0;overflow-wrap:anywhere}
+.bd-line .bv b{font-family:var(--mono);color:var(--text);font-weight:600}
+.bd-line .bv b.hl{color:var(--accent)}
+.bd-line .bv b.big{font-size:14px}
+.bd-line.sub{padding-top:0}
+.bd-line.sub .bk{color:var(--faint);font-size:11.5px}
+.bd-line.sub .bv{color:var(--muted);font-size:12px}
+.bd-note{margin-top:8px;font-size:11.5px;color:var(--faint);line-height:1.7}
+.bd-note.warn{color:var(--warn)}
+details.bd{margin-top:2px}
+details.bd>summary{cursor:pointer;font-size:12.5px;color:var(--text2);user-select:none;list-style:none}
+details.bd>summary::-webkit-details-marker{display:none}
+details.bd>summary::before{content:"▸";display:inline-block;margin-right:7px;color:var(--accent);transition:transform .15s}
+details.bd[open]>summary::before{transform:rotate(90deg)}
+details.bd>summary:hover{color:var(--text)}
+details.bd>summary .sub{color:var(--faint);font-size:11px;margin-left:8px}
+details.bd .bd-body{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+/* 重评升级 */
+.up-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.up-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-width:0}
+.up-card.now{border-color:rgba(232,180,90,.45);background:linear-gradient(180deg,rgba(232,180,90,.06),var(--panel))}
+.up-card .ut{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.up-card .uv{font-size:13px;color:var(--text2);margin-top:3px}
+.up-card .uv b{font-family:var(--mono);font-size:16px;color:var(--text)}
+.up-delta{font-family:var(--mono);font-size:11px;color:var(--good);margin-left:4px}
+.up-card .un{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.65;overflow-wrap:anywhere}
+.up-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px}
+.up-arrow{color:var(--accent);font-size:18px;line-height:1}
+.up-wait{font-size:10.5px;color:var(--faint);font-family:var(--mono);white-space:nowrap}
+/* 术语白话注解 */
+.term{border-bottom:1px dotted var(--faint);cursor:help}
+.imp-dim{margin-bottom:9px}
+.imp-dim-head{display:flex;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:3px}
+.imp-dim-head .k{color:var(--text2);font-weight:600;flex:none}
+.imp-dim-head .note{color:var(--faint);font-size:11px;flex:1;min-width:0}
+.imp-dim-head .n{font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:auto;flex:none}
+.imp-ovmark{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);border-radius:1px;transform:translateX(-50%)}
+/* 抑制/否决叙述 */
+.why-bullets{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--text2);line-height:1.8}
+.why-bullets li{padding-left:16px;position:relative;margin-bottom:3px}
+.why-bullets li::before{content:"·";position:absolute;left:4px;color:var(--accent)}
+.why-bullets b{font-family:var(--mono);color:var(--text);font-weight:600}
+/* 轨迹链增强 */
+.chain-wait{margin:1px 0 3px 128px;font-size:11px;color:var(--faint);font-family:var(--mono)}
+/* 原始数据折叠 */
+details.rawbox{margin-top:2px}
+details.rawbox>summary{cursor:pointer;font-size:12px;color:var(--muted);user-select:none}
+details.rawbox>summary:hover{color:var(--text2)}
+.raw-dump{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--panel3);border:1px solid var(--border);padding:10px 12px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;max-height:340px;overflow-y:auto}
+.raw-legend{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.9}
+.raw-legend b{color:var(--text2);font-family:var(--mono);font-size:11px;font-weight:600}
+.consist{margin-top:10px;font-size:12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;line-height:1.6}
+.consist.ok{color:var(--good)}
+.consist.warn{color:var(--warn)}
+.consist.info{color:var(--info)}
+/* 下钻窄屏 */
+@media (max-width:640px){
+  .up-grid{grid-template-columns:1fr}
+  .up-mid{flex-direction:row;min-width:0}
+  .up-arrow{transform:rotate(90deg)}
+  .chain-wait{margin-left:8px}
+  .rule-step .rc{flex-basis:100%}
+  .why-word{font-size:19px}
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width:900px){
   .rec-head{display:none}
@@ -434,6 +557,7 @@ footer b{color:var(--muted);font-weight:500}
   <b>Kairos 遥观测</b> · 只读查看器，纯本地运行：本页无任何网络请求（CSP 强制 default-src 'none'），数据不上传、不外发。<br>
   口径与 <span class="mono">kairos/audit</span> 每日归纳对齐：完整率 / veto 轨迹 / 被压 / 修正率×复发率；动作与来源标签同 <span class="mono">models.py</span>。
   时间线与分布为<b>聚合渲染</b>（按小时/天分桶，非逐条绘制）；详情列表<b>分页</b>（默认 50 条/页），万级记录不卡顿。<br>
+  详情下钻用白话回答<b>「为什么是这个动作」</b>：阈值带/分拆解/重评升级的阈值与公式和 <span class="mono">judge.py</span> 同源（bake 时 AST 提取注入，页面缺省回退内置镜像）。<br>
   内嵌快照生成：<span class="mono">python viz/bake.py</span>（读 data/ → 注入 baked-data 钩子 → 输出 telemetry.baked.html，只读数据目录）。
 </footer>
 
@@ -466,8 +590,10 @@ footer b{color:var(--muted);font-weight:500}
      schema：{"telemetry":[...],"events":[...],"priors":[...],
               "validation":[...],            ← 四个必需键，缺失当空
               "proposed":[...],"corrections":[...],
-              "baked_at":"ISO","priorsMeta":{"built_from":[...]}}
-              ← 可选扩展键
+              "baked_at":"ISO","priorsMeta":{"built_from":[...]},
+              "judgeParams":{...}}           ← 可选扩展键
+     judgeParams＝决策参数（bake.py 用 AST 从 judge.py 提取：阈值/通道权重/公式常量）。
+     下钻「为什么是这个动作」优先用注入值（JP()），缺键回退页面内置镜像 JUDGE_FALLBACK。
      生成：python viz/bake.py（把 data/ 当前数据烤进来）
      ============================================================ -->
 <script type="application/json" id="baked-data">{}</script>
@@ -519,6 +645,60 @@ const VERDICT_META = {
 };
 // surface.py 分诊阈值（仅用于详情行提示，不做完整分诊——必看/抽查归审计 CLI）
 const TIER_THRESHOLDS = [0.55, 0.35, 0.12];
+
+/* ---------- 下钻「为什么是这个动作」：白话常量 ---------- */
+// 动作的大白话含义（语义对齐 models.py ACTION_LABELS / recorder.py record_suppressed）
+const ACTION_PLAIN = {
+  speak:              "直接开口说。",
+  probe:              "先问「现在方便说个事吗」——最小打扰的探针，不是直接开口。",
+  delay:              "先排队，等更好的时机（断点）；到时候重评。",
+  downgrade:          "不主动打扰，留个外围提示（可一瞥）。",
+  silence:            "不值得打扰，不说。",
+  trigger_suppressed: "本应提醒（触发层认为该 fire），但被冷却拦下——没进决策引擎。",
+};
+// 触发通道白话（语义对齐 channels.py 各通道）
+const SOURCE_PLAIN = {
+  explicit_intent:    "你主动求助/提醒——最该响应",
+  schedule_breakpoint:"任务/日程断点——活儿告一段落，说话更顺",
+  rhythm_deviation:   "你的活动节律偏离了基线（可能状态变了）",
+  emotion_baseline:   "情绪基线偏离（降权通道，噪声最大）",
+  incoming_signal:    "领导/HR/家人的消息在等你回应",
+  ambient_signal:     "环境里的低优先级信号",
+};
+// 硬闸门白话（gates.py / engine.py 延迟过期）
+const GATE_PLAIN = {
+  quiet_hours:      "安静时段（默认 22:00–07:30）不开口。",
+  frequency_budget: "今日开口（SPEAK）预算已用完——只有「开口」占预算，试探/延迟不占。",
+  expiry:           "在延迟队列里等过了头——超过该时间形态的过期窗口，作废。",
+};
+// 反事实 predicted_24h_response 白话
+const PREDICT_LABELS = { adopt: "预计会采纳/回应", ignore: "预计会无视", negative: "预计会引起反感" };
+/* 决策参数「内置回退镜像」——镜像 judge.py L17-24（通道权重）/ L27-29（通道噪声）/
+   L32-39（分级阈值）/ L70-88（收益/成本/不确定性公式）。改 judge.py 须同步这里！
+   正常路径不需要同步：viz/bake.py 用 AST 从 judge.py 提取注入 baked-data.judgeParams，
+   页面 JP() 优先用注入值；只有未烤入 judgeParams（如手动加载文件、旧快照）才落到这里。 */
+const JUDGE_FALLBACK = {
+  thresholds: { speak: 0.55, probe: 0.35, downgrade: 0.12, uncertainty_delay: 0.5, importance_override: 0.60 },
+  sourceWeights: { explicit_intent: 1.0, schedule_breakpoint: 0.85, incoming_signal: 0.80, ambient_signal: 0.45, rhythm_deviation: 0.6, emotion_baseline: 0.35 },
+  sourceUncertaintyBonus: { emotion_baseline: 0.20 },
+  defaultWeight: 0.5,
+  formula: {
+    urgent_mult: 1.5, breakpoint_mult: 1.2, aging_cap: 2.0, aging_rate: 0.015,
+    cost_base: 0.20, cost_focus: 0.30,
+    unc_base: 0.10, unc_conf_weight: 0.55, unc_strength_weight: 0.25, unc_breakpoint_factor: 0.7,
+    speak_unc_cap: 0.30,
+  },
+};
+// 规则链元数据：结构镜像 judge.py L105-122（命中即停）；阈值一律读 JP()，不硬编码
+const RULE_META = [
+  { key: "override",  num: "①", name: "重要性压倒", plain: "重要的事必达（绕过延迟/过期/预算）" },
+  { key: "silence",   num: "②", name: "沉默线",     plain: "收益抵不上打断成本 → 不说" },
+  { key: "uncDelay",  num: "③", name: "不确定延迟", plain: "把握不够 → 先排队等时机" },
+  { key: "speak",     num: "④", name: "开口线",     plain: "高收益＋把握足 → 直接开口" },
+  { key: "probe",     num: "⑤", name: "试探线",     plain: "先问「现在方便说吗」（最小打扰探针）" },
+  { key: "downgrade", num: "⑥", name: "降级线",     plain: "收益一般 → 外围提示（可一瞥）" },
+  { key: "fallback",  num: "⑦", name: "兜底延迟",   plain: "收益偏低 → 排队等时机" },
+];
 const DATASETS = [
   { key: "telemetry",   name: "遥测记录",   file: "telemetry.jsonl",       hint: "kairos/adaptive/telemetry/recorder.py 产出" },
   { key: "events",      name: "触发事件",   file: "events.jsonl",          hint: "触发放行的原始事件（emitted 口径来源）" },
@@ -595,6 +775,7 @@ const S = {
   view: "overview",
   detail: { q: "", stage: "all", action: "all", source: "all", bucket: null, page: 1, pageSize: 50, expanded: null },
   D: null,         // 派生聚合（derive() 缓存）
+  judgeParams: null, // bake.py 从 judge.py 提取的决策参数（阈值/权重/公式）；null → 用内置镜像
 };
 DATASETS.forEach(d => { S.ds[d.key] = { rows: [], origin: null }; });
 
@@ -661,6 +842,9 @@ function loadBaked() {
     setDataset(k, rows, { kind: "baked", label: "内嵌快照", count: rows.length, bad: bc[k] || 0, at });
   }
   if (obj.priorsMeta && Array.isArray(obj.priorsMeta.built_from)) S.builtFrom = obj.priorsMeta.built_from;
+  if (obj.judgeParams && typeof obj.judgeParams === "object" && !Array.isArray(obj.judgeParams)) {
+    S.judgeParams = obj.judgeParams; // 决策参数（judge.py 单一真相源）；缺键由 JP() 回退镜像
+  }
   return true;
 }
 // 用户文件：按数据集 ingest（坏行计数、来源留痕）
@@ -1209,6 +1393,488 @@ function renderFunnel() {
 }
 
 /* ============================================================
+   决策解释（下钻「为什么是这个动作」）
+   原则：所有数字都按「judge.py 同口径」重算，并与记录分对照核验；
+   阈值/权重/公式常量一律经 JP() 读取（bake.py 从 judge.py 注入优先，
+   缺则回退内置镜像 JUDGE_FALLBACK）；规则结构镜像 judge.py L105-122。
+   ============================================================ */
+
+// 动作色 hex（与 CSS 变量 --c-* 一一对应；内联样式不能用 var() 拼接透明度时用）
+const ACTION_HEX = {
+  speak: "#e8b45a", probe: "#b48ae8", delay: "#6aa7e8",
+  downgrade: "#4fc3b8", silence: "#77809a", trigger_suppressed: "#c96f5f",
+};
+function actHex(a) { return ACTION_HEX[a] || "#7d8598"; }
+
+// 智能数字：至多 3 位小数、去尾零（0.46 显示 0.46 而非 0.460）
+function fmtNum(x) {
+  if (!isNum(x)) return "—";
+  const r = Math.round(x * 1000) / 1000;
+  if (Number.isInteger(r)) return String(r);
+  return r.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+}
+const fmtMin = x => isNum(x) ? fmtNum(Math.round(x * 10) / 10) : "—"; // 分钟：1 位小数
+
+// 决策参数：注入值优先（bake.py 从 judge.py AST 提取），缺键回退内置镜像
+function JP() {
+  const inj = (S.judgeParams && typeof S.judgeParams === "object") ? S.judgeParams : {};
+  const f = JUDGE_FALLBACK;
+  return {
+    thresholds: Object.assign({}, f.thresholds, inj.thresholds),
+    sourceWeights: Object.assign({}, f.sourceWeights, inj.sourceWeights),
+    sourceUncertaintyBonus: Object.assign({}, f.sourceUncertaintyBonus, inj.uncertaintyBonus),
+    defaultWeight: isNum(inj.defaultWeight) ? inj.defaultWeight : f.defaultWeight,
+    formula: Object.assign({}, f.formula, inj.formula),
+    injected: !!(inj.thresholds && typeof inj.thresholds === "object" && Object.keys(inj.thresholds).length),
+    fallbacks: Array.isArray(inj.fallbacks) ? inj.fallbacks : [],
+  };
+}
+
+// 规则链：镜像 judge.py L105-122（命中即停）。结构硬编码（规则顺序是代码逻辑），
+// 阈值/公式常量读 P（注入优先）。每步给出「实际数字 vs 阈值」的白话判定。
+function walkJudgeRules(rec, P) {
+  const T = P.thresholds, F = P.formula;
+  const s = isNum(rec.score) ? rec.score : null;
+  const u = isNum(rec.uncertainty) ? rec.uncertainty : null;
+  const imp = (rec.importance && isNum(rec.importance.score)) ? rec.importance.score : null;
+  const steps = RULE_META.map(m => Object.assign({}, m, { cond: "", state: "skip", action: null }));
+  let fired = -1;
+  const set = (i, cond, state, action) => {
+    steps[i].cond = cond; steps[i].state = state; steps[i].action = action || null;
+    if (state === "hit" && fired < 0) fired = i;
+  };
+  if (s == null) {
+    // 未到 judge（硬闸门否决/触发抑制）：没有分数可分级
+    steps[0].cond = "无分数（未到 judge 打分）";
+    steps[0].state = "nodata";
+    return { steps, firedKey: null, firedAction: null };
+  }
+  // ① 重要性压倒（重要 → 开口，绕过其余）
+  if (imp == null) set(0, "缺重要性数据（未评估）", "nodata");
+  else if (imp >= T.importance_override) set(0, `重要性 ${fmtNum(imp)} ≥ 压倒线 ${fmtNum(T.importance_override)} → 重要必达`, "hit", "speak");
+  else set(0, `重要性 ${fmtNum(imp)} < 压倒线 ${fmtNum(T.importance_override)} → 不是「重要必达」`, "miss");
+  if (fired < 0) {
+    // ② 沉默线
+    if (s <= 0) set(1, `score ${fmtNum(s)} ≤ 0 → 收益抵不上打断成本`, "hit", "silence");
+    else set(1, `score ${fmtNum(s)} > 0 → 值得考虑说`, "miss");
+  }
+  if (fired < 0) {
+    // ③ 不确定延迟
+    if (u == null) set(2, "缺不确定性数据", "nodata");
+    else if (u >= T.uncertainty_delay) set(2, `把握缺口 ${fmtNum(u)} ≥ 延迟线 ${fmtNum(T.uncertainty_delay)} → 太不确定，先延迟`, "hit", "delay");
+    else set(2, `把握缺口 ${fmtNum(u)} < 延迟线 ${fmtNum(T.uncertainty_delay)} → 把握够，不必拦`, "miss");
+  }
+  if (fired < 0) {
+    // ④ 开口线（score ≥ speak 且 unc ≤ cap）
+    if (u == null) set(3, "缺不确定性数据，无法判定", "nodata");
+    else if (s >= T.speak && u <= F.speak_unc_cap) set(3, `score ${fmtNum(s)} ≥ 开口线 ${fmtNum(T.speak)} 且把握缺口 ${fmtNum(u)} ≤ ${fmtNum(F.speak_unc_cap)}`, "hit", "speak");
+    else if (s >= T.speak) set(3, `score ${fmtNum(s)} ≥ 开口线 ${fmtNum(T.speak)}，但把握缺口 ${fmtNum(u)} > ${fmtNum(F.speak_unc_cap)} → 把握不足`, "miss");
+    else set(3, `score ${fmtNum(s)} < 开口线 ${fmtNum(T.speak)} → 没到直接开口的分`, "miss");
+  }
+  if (fired < 0) {
+    // ⑤ 试探线
+    if (s >= T.probe) set(4, `score ${fmtNum(s)} ≥ 试探线 ${fmtNum(T.probe)}`, "hit", "probe");
+    else set(4, `score ${fmtNum(s)} < 试探线 ${fmtNum(T.probe)}`, "miss");
+  }
+  if (fired < 0) {
+    // ⑥ 降级线
+    if (s >= T.downgrade) set(5, `score ${fmtNum(s)} ≥ 降级线 ${fmtNum(T.downgrade)}`, "hit", "downgrade");
+    else set(5, `score ${fmtNum(s)} < 降级线 ${fmtNum(T.downgrade)}`, "miss");
+  }
+  if (fired < 0) set(6, `score ${fmtNum(s)} < 降级线 ${fmtNum(T.downgrade)}（且以上都没中）→ 收益偏低，延迟观察`, "hit", "delay");
+  return {
+    steps,
+    firedKey: fired >= 0 ? RULE_META[fired].key : null,
+    firedAction: fired >= 0 ? steps[fired].action : null,
+  };
+}
+
+// 「为什么」大白话段落：按记录动作生成（数字＝该记录实际值；口径同 judge.py）
+function whyNarrative(rec, P) {
+  const T = P.thresholds, F = P.formula;
+  const s = isNum(rec.score) ? rec.score : null;
+  const u = isNum(rec.uncertainty) ? rec.uncertainty : null;
+  const imp = (rec.importance && isNum(rec.importance.score)) ? rec.importance.score : null;
+  const a = rec.action;
+  const out = [];
+  if (a === "trigger_suppressed") return out; // 抑制另走「为什么没进决策」叙述
+  if (rec.reached_judge !== true || s == null) return out; // 闸门否决另走 bullets
+  if (a === "speak") {
+    const override = String(rec.reason || "").indexOf("重要性压倒") === 0 ||
+      (imp != null && imp >= T.importance_override);
+    if (override) {
+      out.push(`重要性 ${fmtNum(imp)} 到了「重要必达」压倒线 ${fmtNum(T.importance_override)}：重要的事必须说——哪怕不确定也直接开口（绕过不确定延迟/过期/频率预算）。`);
+    } else {
+      out.push(`综合分 ${fmtNum(s)} 过了开口线 ${fmtNum(T.speak)}，把握缺口 ${fmtNum(u)} ≤ ${fmtNum(F.speak_unc_cap)}：收益高、把握足 → 直接开口。`);
+    }
+    if (rec.vetoed_by === "frequency_budget") out.push(`不过今日开口预算已用完 → 最终被压回沉默（分数保留）。`);
+  } else if (a === "probe") {
+    out.push(`综合分 ${fmtNum(s)} 落在「试探档」：过了试探线 ${fmtNum(T.probe)}，但没到开口线 ${fmtNum(T.speak)}，所以不直接开口——先问「现在方便说个事吗」（最小打扰的探针）。`);
+    out.push(`又 ${fmtNum(s)} > 0（沉默线），收益抵得上打断成本，所以不沉默；把握缺口 ${fmtNum(u)} 没超过「不确定延迟」线 ${fmtNum(T.uncertainty_delay)}，所以不延迟。`);
+    if (imp != null) out.push(`重要性 ${fmtNum(imp)} 没到「重要必达」压倒线 ${fmtNum(T.importance_override)}，所以不强制开口。`);
+    out.push(`→ 综合下来＝试探（请求许可）。`);
+  } else if (a === "downgrade") {
+    out.push(`综合分 ${fmtNum(s)} 落在「降级档」：过了降级线 ${fmtNum(T.downgrade)}，但没到试探线 ${fmtNum(T.probe)} → 收益一般，不主动打扰，留个外围提示（可一瞥）。`);
+    if (imp != null && imp < T.importance_override) out.push(`重要性 ${fmtNum(imp)} 没到压倒线 ${fmtNum(T.importance_override)}，不强制开口。`);
+  } else if (a === "silence") {
+    if (rec.vetoed_by === "frequency_budget") {
+      out.push(`judge 本判「开口」（综合分 ${fmtNum(s)}），但今日开口预算已用完 → 压回沉默。分数保留（reached_judge=true）。`);
+    } else {
+      out.push(`综合分 ${fmtNum(s)} ≤ 0：收益抵不上打断成本 → 不值得打扰，不说。`);
+    }
+  } else if (a === "delay") {
+    if (u != null && u >= T.uncertainty_delay) {
+      out.push(`把握缺口 ${fmtNum(u)} 到了「不确定延迟」线 ${fmtNum(T.uncertainty_delay)}：把握不够 → 先排队，等更好的时机（断点），到时候重评。`);
+    } else {
+      out.push(`综合分 ${fmtNum(s)} 低于降级线 ${fmtNum(T.downgrade)}：收益偏低 → 先排队，等更好的时机（断点），到时候重评。`);
+    }
+  }
+  return out;
+}
+
+// 收益/成本拆解（口径同 judge.py L70-79）。
+// 遥测不记录 payload.urgent/age/断点 → 推断：reeval=true ⇒ 断点重评；
+// age＝同候选首评至本次的时长；urgent 假设 false，再与记录分对照核验。
+function deriveScoreParts(rec, first, P) {
+  const F = P.formula;
+  const w = isNum(P.sourceWeights[rec.source]) ? P.sourceWeights[rec.source] : P.defaultWeight;
+  const strength = isNum(rec.strength) ? rec.strength : null;
+  const focus = (rec.context && isNum(rec.context.focus)) ? rec.context.focus : null;
+  if (!isNum(w) || strength == null || focus == null) return { ok: false };
+  const atBp = rec.reeval === true;
+  let ageMin = 0;
+  if (atBp && first) {
+    const t0 = tsDate(first.timestamp), t1 = tsDate(rec.timestamp);
+    if (t0 && t1) ageMin = Math.max(0, (t1 - t0) / 60000);
+  }
+  const aging = Math.min(F.aging_cap, 1 + F.aging_rate * ageMin);
+  const bpMult = atBp ? F.breakpoint_mult : 1;
+  const urgency = bpMult * aging;
+  const benefit = w * strength * urgency;
+  const cost = F.cost_base + F.cost_focus * focus;
+  const recomputed = benefit - cost;
+  const verified = isNum(rec.score) && Math.abs(recomputed - rec.score) <= 0.006;
+  // 不吻合 → 用记录分反推有效紧迫度（可能含 urgent 等未记录因子）
+  let urgencyEff = null;
+  if (!verified && isNum(rec.score) && w * strength > 0) urgencyEff = (rec.score + cost) / (w * strength);
+  return { ok: true, w, strength, focus, atBp, ageMin, aging, bpMult, urgency, urgencyEff, benefit, cost, recomputed, verified };
+}
+
+// 把握缺口拆解（口径同 judge.py L82-88：0.10＋0.55×(1−conf)＋0.25×(1−strength)＋噪声；断点×0.7）
+function deriveUncParts(rec, P) {
+  const F = P.formula;
+  const conf = isNum(rec.confidence) ? rec.confidence : null;
+  const strength = isNum(rec.strength) ? rec.strength : null;
+  if (conf == null || strength == null) return { ok: false };
+  const bonus = isNum(P.sourceUncertaintyBonus[rec.source]) ? P.sourceUncertaintyBonus[rec.source] : 0;
+  const raw = F.unc_base + F.unc_conf_weight * (1 - conf) + F.unc_strength_weight * (1 - strength) + bonus;
+  const bp = rec.reeval === true ? F.unc_breakpoint_factor : 1;
+  const val = Math.max(0, Math.min(1, raw * bp));
+  const verified = isNum(rec.uncertainty) && Math.abs(val - rec.uncertainty) <= 0.006;
+  return { ok: true, conf, strength, bonus, raw, bp, val, verified };
+}
+
+// 重评升级：老化加成＋断点加成怎么把分推上去（仅 reeval 记录；首评＝同候选最早一条）
+function upgradeStory(rec, first, P) {
+  const t0 = tsDate(first.timestamp), t1 = tsDate(rec.timestamp);
+  if (!t0 || !t1) return null;
+  const sp = deriveScoreParts(rec, first, P);
+  if (!sp.ok) return null;
+  const ageMin = Math.max(0, (t1 - t0) / 60000);
+  const tf = (rec.importance && TIMEFORM_META[rec.importance.time_form]) || null;
+  return {
+    firstTime: fmtTime(first.timestamp), nowTime: fmtTime(rec.timestamp),
+    firstAction: first.action, ageMin,
+    benefitFirst: sp.w * sp.strength, benefitNow: sp.benefit, cost: sp.cost,
+    scoreFirst: isNum(first.score) ? first.score : null,
+    scoreNow: isNum(rec.score) ? rec.score : null,
+    aging: sp.aging, bpMult: sp.bpMult, verified: sp.verified,
+    crossedProbe: isNum(first.score) && isNum(rec.score) &&
+      first.score < P.thresholds.probe && rec.score >= P.thresholds.probe,
+    expiryNote: tf ? `${tf.label} · 过期窗口 ${tf.expiry} 分钟` : "",
+  };
+}
+
+// 记录动作 vs 当前阈值复算（数据一致性诚实提示）
+function consistencyNote(rec, walk) {
+  if (!walk || !walk.firedAction || rec.reached_judge !== true) return null;
+  if (walk.firedAction === rec.action) {
+    return { cls: "ok", text: `按当前阈值复算＝「${actionLabel(walk.firedAction)}」，与记录一致 ✓` };
+  }
+  if (rec.vetoed_by === "frequency_budget" && walk.firedAction === "speak" && rec.action === "silence") {
+    return { cls: "info", text: `judge 复算＝「开口」，但频率预算否决 → 最终沉默（分数保留）` };
+  }
+  return { cls: "warn", text: `注意：按当前阈值复算＝「${actionLabel(walk.firedAction)}」，与记录的「${actionLabel(rec.action)}」不一致——可能是否决介入/记录后阈值调整/旧版数据。以记录为准。` };
+}
+
+// 同候选首评记录（重评升级对照用）；无 candidate_id → null
+function firstRecOf(r) {
+  if (!r.candidate_id) return null;
+  const seq = S.D.byCand.get(r.candidate_id) || [];
+  return seq.find(x => x.reeval !== true) || seq[0] || null;
+}
+
+/* ---------- 下钻各节渲染 ---------- */
+function kvRow(k, v) {
+  return `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+}
+
+function ruleChainHtml(walk) {
+  const hitAction = walk.firedAction;
+  const hex = hitAction ? actHex(hitAction) : "#7d8598";
+  let h = `<div class="rule-chain"><div class="rch">分级规则 <span class="hint2">命中即停——第一条命中的规则就是答案；阈值读自 judge.py</span></div>`;
+  for (const st of walk.steps) {
+    const isHit = st.state === "hit";
+    const style = isHit ? ` style="border-left-color:${hex};background:${hex}14"` : "";
+    let rs;
+    if (isHit) rs = `<span class="rs" style="color:${hex}">✓ 命中 → ${esc(actionLabel(st.action))}</span>`;
+    else if (st.state === "miss") rs = `<span class="rs muted">未中</span>`;
+    else if (st.state === "skip") rs = `<span class="rs muted">未评估</span>`;
+    else rs = `<span class="rs" style="color:var(--warn)">无数据</span>`;
+    h += `<div class="rule-step ${st.state}"${style}>` +
+      `<span class="rn">${st.num}</span><span class="rname">${esc(st.name)}</span>` +
+      `<span class="rc">${st.cond ? esc(st.cond) : "—"}</span>${rs}` +
+      (st.state !== "hit" && st.plain ? `<span class="rplain">${esc(st.plain)}</span>` : "") +
+      `</div>`;
+  }
+  return h + `</div>`;
+}
+
+// 阈值带：0–1 分轴（沉默/延迟观察/降级/试探/开口档）＋把握缺口轴，点出本记录位置
+function axisHtml(rec, P) {
+  const T = P.thresholds, F = P.formula;
+  const s = isNum(rec.score) ? rec.score : null;
+  const u = isNum(rec.uncertainty) ? rec.uncertainty : null;
+  const d = T.downgrade, p = T.probe, k = T.speak;
+  const pct = x => Math.max(0, Math.min(100, x * 100));
+  const bands = [
+    { from: 0, to: d, color: "var(--c-delay)", name: "延迟观察" },
+    { from: d, to: p, color: "var(--c-downgrade)", name: "降级" },
+    { from: p, to: k, color: "var(--c-probe)", name: "试探" },
+    { from: k, to: 1, color: "var(--c-speak)", name: "开口" },
+  ];
+  let hitIdx = -1;
+  if (s != null && s > 0) hitIdx = s >= k ? 3 : s >= p ? 2 : s >= d ? 1 : 0;
+  let track = "";
+  bands.forEach((b, i) => {
+    const w = pct(b.to) - pct(b.from);
+    if (w <= 0) return;
+    const hot = i === hitIdx;
+    track += `<i class="axis-band${hot ? " hot" : ""}${i === 0 ? " r0" : ""}${i === bands.length - 1 ? " rl" : ""}" style="left:${pct(b.from)}%;width:${w}%;background:${b.color}${hot ? "" : ";opacity:.5"}" data-tip="${esc(b.name)}档 ${fmtNum(b.from)}–${fmtNum(b.to)}"></i>`;
+  });
+  track += `<i class="axis-tick" style="left:${pct(d)}%" data-tip="降级线 ${fmtNum(d)}"></i>`;
+  track += `<i class="axis-tick" style="left:${pct(p)}%" data-tip="试探线 ${fmtNum(p)}"></i>`;
+  track += `<i class="axis-tick" style="left:${pct(k)}%" data-tip="开口线 ${fmtNum(k)}"></i>`;
+  let needle;
+  if (s == null) needle = `<i class="axis-needle mk-l" style="left:0%"><b>无分</b></i>`;
+  else {
+    const pos = pct(s);
+    const side = pos < 8 ? " mk-l" : pos > 92 ? " mk-r" : "";
+    const lab = s <= 0 ? "≤0" : s > 1 ? fmtNum(s) + " →" : fmtNum(s);
+    needle = `<i class="axis-needle${side}" style="left:${pos}%"><b>${lab}</b></i>`;
+  }
+  // 把握缺口轴（unc：越低越有把握；≥延迟线→延迟；开口需 ≤cap）
+  const udl = T.uncertainty_delay;
+  let utrackBar =
+    `<i class="axis-unc-zone r0" style="left:0;width:${pct(udl)}%"></i>` +
+    `<i class="axis-unc-zone rl" style="left:${pct(udl)}%;width:${Math.max(0, 100 - pct(udl))}%"></i>` +
+    `<i class="axis-tick soft" style="left:${pct(F.speak_unc_cap)}%" data-tip="直接开口需把握缺口 ≤ ${fmtNum(F.speak_unc_cap)}"></i>` +
+    `<i class="axis-tick" style="left:${pct(udl)}%" data-tip="不确定延迟线 ${fmtNum(udl)}：≥ 此线 → 延迟等重评"></i>`;
+  if (u != null) {
+    const pos = pct(u);
+    const side = pos < 8 ? " mk-l" : pos > 92 ? " mk-r" : "";
+    utrackBar += `<i class="axis-needle u${side}" style="left:${pos}%"><b>${fmtNum(u)}</b></i>`;
+  } else {
+    utrackBar += `<i class="axis-needle u mk-l" style="left:0%"><b>无值</b></i>`;
+  }
+  return `<div class="axis-block">
+    <div class="axis-cap"><span>综合分（收益 − 打断成本）</span><span class="ax-note">score ≤ 0 → 沉默（轴外，见左端）</span></div>
+    <div class="axis-track">${track}${needle}</div>
+    <div class="axis-legend">
+      <span><i style="background:var(--c-silence)"></i>≤0 沉默</span>
+      <span><i style="background:var(--c-delay)"></i>0–${fmtNum(d)} 延迟观察</span>
+      <span><i style="background:var(--c-downgrade)"></i>${fmtNum(d)}–${fmtNum(p)} 降级</span>
+      <span><i style="background:var(--c-probe)"></i>${fmtNum(p)}–${fmtNum(k)} 试探</span>
+      <span><i style="background:var(--c-speak)"></i>≥${fmtNum(k)} 开口（且把握 ≤${fmtNum(F.speak_unc_cap)}）</span>
+    </div>
+  </div>
+  <div class="axis-block" style="margin-top:14px">
+    <div class="axis-cap"><span>把握缺口（系统有多没把握——越低越有把握）</span><span class="ax-note">≥${fmtNum(udl)} → 延迟等重评</span></div>
+    <div class="axis-track axis-unc">${utrackBar}</div>
+    <div class="axis-legend">
+      <span><i style="background:rgba(111,194,136,.55)"></i>&lt;${fmtNum(F.speak_unc_cap)} 可直接开口档</span>
+      <span><i style="background:rgba(233,236,242,.35)"></i>${fmtNum(F.speak_unc_cap)}–${fmtNum(udl)} 试探/降级档</span>
+      <span><i style="background:rgba(217,112,95,.6)"></i>≥${fmtNum(udl)} 延迟线</span>
+    </div>
+  </div>`;
+}
+
+// 「分怎么来的」：收益/成本/把握缺口拆解（口径同 judge.py，带重算核验）
+function breakdownHtml(rec, first, P, sp) {
+  if (!sp || !sp.ok) {
+    return `<div class="muted" style="font-size:12px">缺拆解所需的强度/专注数据——无法按 judge.py 口径重算。</div>`;
+  }
+  const F = P.formula;
+  const srcName = rec.source_label || SOURCE_LABELS[rec.source] || rec.source || "?";
+  let h = "";
+  h += `<div class="bd-line"><span class="bk">收益</span><span class="bv">通道权重 <b>${fmtNum(sp.w)}</b>（${esc(srcName)}）× 强度 <b>${fmtNum(sp.strength)}</b> × 紧迫度 <b>${fmtNum(sp.urgency)}</b> ≈ <b class="hl">${fmtNum(sp.benefit)}</b></span></div>`;
+  if (sp.atBp) {
+    h += `<div class="bd-line sub"><span class="bk">└ 紧迫度</span><span class="bv">断点加成 ×${fmtNum(F.breakpoint_mult)}（任务断点处开口更顺）× 老化加成 ×${fmtNum(sp.aging)}（等了 ${fmtMin(sp.ageMin)} 分钟，+${Math.round(F.aging_rate * 1000) / 10}%/分钟，封顶 ×${fmtNum(F.aging_cap)}）</span></div>`;
+  } else {
+    h += `<div class="bd-line sub"><span class="bk">└ 紧迫度</span><span class="bv">首评：无断点、无老化 → 紧迫度 = 1</span></div>`;
+  }
+  if (!sp.verified && sp.urgencyEff != null) {
+    h += `<div class="bd-line sub"><span class="bk"></span><span class="bv" style="color:var(--warn)">重算与记录不吻合——按记录分反推：有效紧迫度 ≈ <b>${fmtNum(sp.urgencyEff)}</b>（可能含 urgent 等未记录因子）</span></div>`;
+  }
+  h += `<div class="bd-line"><span class="bk">成本</span><span class="bv"><b>${fmtNum(F.cost_base)}</b> ＋ ${fmtNum(F.cost_focus)} × 专注 <b>${fmtNum(sp.focus)}</b> ＝ <b class="hl">${fmtNum(sp.cost)}</b>（专注越深，打断越贵）</span></div>`;
+  const tag = sp.verified
+    ? `<span class="rtag ok">✓ 重算 ${fmtNum(sp.recomputed)} ≈ 记录 ${fmtNum(rec.score)}</span>`
+    : `<span class="rtag warn">重算 ${fmtNum(sp.recomputed)} ≠ 记录 ${fmtNum(rec.score)}</span>`;
+  h += `<div class="bd-line"><span class="bk">score</span><span class="bv"><b class="hl">${fmtNum(sp.benefit)}</b> − <b class="hl">${fmtNum(sp.cost)}</b> ＝ <b class="hl big">${fmtNum(sp.recomputed)}</b> ${tag}</span></div>`;
+  // 把握缺口
+  const uc = deriveUncParts(rec, P);
+  if (uc.ok) {
+    let uTxt = `<b>${fmtNum(F.unc_base)}</b> ＋ ${fmtNum(F.unc_conf_weight)}×(1 − 置信 <b>${fmtNum(uc.conf)}</b>) ＋ ${fmtNum(F.unc_strength_weight)}×(1 − 强度 <b>${fmtNum(uc.strength)}</b>)`;
+    if (uc.bonus > 0) uTxt += ` ＋ 通道噪声 ${fmtNum(uc.bonus)}`;
+    uTxt += ` ＝ <b class="hl">${fmtNum(uc.raw)}</b>`;
+    if (uc.bp !== 1) uTxt += `；断点 ×${fmtNum(uc.bp)} → <b class="hl big">${fmtNum(uc.val)}</b>`;
+    const utag = uc.verified
+      ? `<span class="rtag ok">✓ 与记录 ${fmtNum(rec.uncertainty)} 一致</span>`
+      : `<span class="rtag warn">重算 ${fmtNum(uc.val)} ≠ 记录 ${fmtNum(rec.uncertainty)}</span>`;
+    h += `<div class="bd-line" style="margin-top:6px"><span class="bk">把握缺口</span><span class="bv">${uTxt} ${utag}</span></div>`;
+    h += `<div class="bd-note">把握缺口＝系统对这个判断有多没把握（越低越有把握）。≥ ${fmtNum(P.thresholds.uncertainty_delay)} → 先延迟等断点重评；直接开口需 ≤ ${fmtNum(F.speak_unc_cap)}。</div>`;
+  }
+  return h;
+}
+
+// 重评升级路径卡（首评 vs 重评：老化/断点加成怎么把分推上去）
+function upgradeHtml(rec, up, P) {
+  if (!up) return "";
+  const T = P.thresholds;
+  const d = (isNum(up.scoreFirst) && isNum(up.scoreNow)) ? up.scoreNow - up.scoreFirst : null;
+  let h = `<div class="up-grid">` +
+    `<div class="up-card"><div class="ut">${esc(up.firstTime)} 首评</div>` +
+    `<div class="uv">score <b>${fmtNum(up.scoreFirst)}</b></div>` +
+    `<div class="un">收益 ${fmtNum(up.benefitFirst)} − 成本 ${fmtNum(up.cost)} → 首评判「<b style="color:${actHex(up.firstAction)}">${esc(actionLabel(up.firstAction))}</b>」，入队等断点</div></div>` +
+    `<div class="up-mid"><span class="up-arrow">→</span><span class="up-wait">等了 ${fmtMin(up.ageMin)} 分钟</span></div>` +
+    `<div class="up-card now"><div class="ut">${esc(up.nowTime)} 断点重评</div>` +
+    `<div class="uv">score <b>${fmtNum(up.scoreNow)}</b>${d != null ? ` <span class="up-delta">${d >= 0 ? "↑+" : "↓"}${fmtNum(Math.abs(d))}</span>` : ""}</div>` +
+    `<div class="un">老化 ×${fmtNum(up.aging)} ＋ 断点 ×${fmtNum(up.bpMult)} → 收益 ${fmtNum(up.benefitFirst)}→${fmtNum(up.benefitNow)}${up.crossedProbe ? `，跨过试探线 ${fmtNum(T.probe)} → 从「延迟」升级成「<b style="color:${actHex(rec.action)}">${esc(actionLabel(rec.action))}</b>」` : ""}</div></div>` +
+    `</div>`;
+  if (up.expiryNote) {
+    h += `<div class="bd-note">若等到超过${esc(up.expiryNote)}，候选作废（vetoed_by=expiry）——「太晚了，不值得再说」。</div>`;
+  }
+  if (!up.verified) {
+    h += `<div class="bd-note warn">注意：重算与记录不完全吻合（可能含 urgent 等未记录因子），以上数字供参考，以记录分为准。</div>`;
+  }
+  return h;
+}
+
+// 抑制记录：为什么没进决策（冷却拦下，本应 fire）
+function suppressionBullets(r) {
+  const src = r.source_label || SOURCE_LABELS[r.source] || r.source || "?";
+  const li = [];
+  li.push(`信号达到了触发条件：通道 <b>${esc(src)}</b>${isNum(r.strength) ? `，强度 <b>${fmtNum(r.strength)}</b>` : ""} —— 「本应 fire」。`);
+  li.push(`但同通道最近刚触发过 → 被冷却拦下（原因：<b>${esc(r.reason || "冷却抑制")}</b>）。目的：防重复打扰。`);
+  li.push(`记为 <b>trigger_suppressed</b>：没进决策引擎，score/uncertainty=null（哨兵值，不污染分数分布），不评重要性、不做反事实。`);
+  li.push(`抑制 ≠ 否决：信号本身没被评判好坏，只是「现在不说」。`);
+  return li.map(t => `<li>${t}</li>`).join("");
+}
+
+// 硬闸门否决（judge 前）：安静时段/延迟过期
+function vetoBullets(r) {
+  const li = [];
+  li.push(`打分前就被 <b>${esc(gateName(r.vetoed_by))}</b> 硬闸门拦下：${esc(GATE_PLAIN[r.vetoed_by] || "硬闸门否决。")}`);
+  li.push(`score/uncertainty=null（哨兵值）——没到 judge 打分，没有「分」可言。`);
+  if (r.vetoed_by === "expiry") li.push(`等太久了：候选在延迟队列里超过了时间形态的过期窗口 → 作废。「太晚了，不值得再说」。`);
+  if (r.vetoed_by === "quiet_hours") li.push(`安静时段是硬红线：无论分多高都不开口（这条不走 judge 打分）。`);
+  return li.map(t => `<li>${t}</li>`).join("");
+}
+
+// 现场与信号（术语全部带白话注解）
+function sceneHtml(r) {
+  const srcPlain = SOURCE_PLAIN[r.source];
+  const ctx = (r.context && typeof r.context === "object") ? r.context : {};
+  let h = `<div class="rd-sec"><div class="t">现场与信号<span class="sub">决策当时的「现场」输入</span></div>`;
+  h += kvRow("来源通道", esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") +
+    (srcPlain ? ` <span class="muted" style="font-size:11px">— ${esc(srcPlain)}</span>` : ""));
+  h += kvRow(`<span class="term" data-tip="这个信号有多强（0–1）">strength</span>`,
+    (isNum(r.strength) ? `<span class="mono">${fmtNum(r.strength)}</span>` : "—") +
+    ` <span class="muted" style="font-size:11px">信号强度</span>`);
+  h += kvRow(`<span class="term" data-tip="系统对这个判断有多信（0–1）；越低把握缺口越大">confidence</span>`,
+    (isNum(r.confidence) ? `<span class="mono">${r.confidence.toFixed(2)}</span>` : "—") +
+    (isNum(r.confidence) && r.confidence < 0.5 ? ` <span class="badge warn">低置信</span>` : "") +
+    ` <span class="muted" style="font-size:11px">可靠度</span>`);
+  h += kvRow(`<span class="term" data-tip="你当前有多投入手头的事（0–1）——专注越深，打断越贵">focus</span>`,
+    (isNum(ctx.focus) ? `<span class="mono">${fmtNum(ctx.focus)}</span>` : "—") +
+    ` <span class="muted" style="font-size:11px">专注度——越专注，打断越贵</span>`);
+  h += kvRow(`<span class="term" data-tip="当前活动水平（0–1），节律检测用">activity</span>`,
+    (isNum(ctx.activity) ? `<span class="mono">${fmtNum(ctx.activity)}</span>` : "—") +
+    ` <span class="muted" style="font-size:11px">活动水平</span>`);
+  h += kvRow("时间", `<span class="mono">${esc(fmtFull(r.timestamp))}</span>`);
+  return h + `</div>`;
+}
+
+// 重要性：三维白话注解＋综合公式（权重镜像 models.py）＋压倒线标记＋时间形态
+function importanceHtml(r, P) {
+  const imp = r.importance;
+  if (!imp || typeof imp !== "object") {
+    return `<div class="rd-sec"><div class="t">重要性</div><div class="muted" style="font-size:12px">触发抑制记录不做重要性评估（importance=null，未进 judge）。</div></div>`;
+  }
+  const ov = P.thresholds.importance_override;
+  const dims = [
+    ["goal_relevance", "目标相关", "跟他的目标有多相关"],
+    ["stakes", "利害", "说错/错过的代价"],
+    ["time_sensitivity", "时间敏感", "多急"],
+  ];
+  let h = `<div class="rd-sec"><div class="t">重要性<span class="sub">≥ 压倒线 ${fmtNum(ov)} → 「重要必达」：直接开口，绕过其余一切规则</span></div>`;
+  for (const [k, lab, note] of dims) {
+    const v = imp[k];
+    h += `<div class="imp-dim"><div class="imp-dim-head"><span class="k">${lab}</span><span class="note">${note}</span><span class="n">${isNum(v) ? v.toFixed(2) : "—"}</span></div>` +
+      `<div class="imp-track lit-pending"><i class="imp-fill" style="--w:${isNum(v) ? Math.round(v * 100) : 0}%"></i></div></div>`;
+  }
+  const comp = isNum(imp.score) ? imp.score : null;
+  h += `<div class="imp-dim"><div class="imp-dim-head"><span class="k">综合</span><span class="note">= 0.40×目标相关 ＋ 0.35×利害 ＋ 0.25×时间敏感（权重镜像 models.py）</span><span class="n">${fmtNum(comp)}</span></div>` +
+    `<div class="imp-track lit-pending" style="position:relative"><i class="imp-fill" style="--w:${comp != null ? Math.round(comp * 100) : 0}%"></i><i class="imp-ovmark" style="left:${Math.round(ov * 100)}%" data-tip="重要必达线 ${fmtNum(ov)}"></i></div></div>`;
+  if (comp != null) {
+    h += comp >= ov
+      ? `<div class="bd-note" style="color:var(--warn)">综合重要性 ${fmtNum(comp)} ≥ 压倒线 ${fmtNum(ov)} → 触发「重要必达」，直接开口（绕过不确定延迟/过期/频率预算）。</div>`
+      : `<div class="bd-note">综合重要性 ${fmtNum(comp)} &lt; 压倒线 ${fmtNum(ov)} → 不是「重要必达」，按分数档规则走。</div>`;
+  }
+  const tf = TIMEFORM_META[imp.time_form];
+  h += kvRow(`<span class="term" data-tip="这件事的「时间脾气」：决定延迟候选能等多久">time_form</span>`,
+    tf ? `${esc(tf.label)} <span class="muted" style="font-size:11px">（过期窗口 ${tf.expiry} 分钟——超过作废）</span>`
+       : `<span class="mono">${esc(imp.time_form || "—")}</span>`);
+  return h + `</div>`;
+}
+
+// 反事实代理：明确「非真值，启发式猜测」
+function counterfactualHtml(r) {
+  const cf = r.counterfactual;
+  let h = `<div class="rd-sec"><div class="t">反事实代理<span class="sub">如果说了，你 24h 内会怎么反应——系统的猜测，不是事实</span></div>`;
+  if (cf && typeof cf === "object" && Object.keys(cf).length) {
+    const pred = PREDICT_LABELS[cf.predicted_24h_response] || cf.predicted_24h_response || "—";
+    h += kvRow(`<span class="term" data-tip="系统猜测「如果说了，你 24h 内会怎么反应」">predicted_24h_response</span>`, esc(pred));
+    h += kvRow(`<span class="term" data-tip="你会采纳/回应的概率的启发式猜测（0–1），不是实测值">p_adopt_proxy</span>`,
+      isNum(cf.p_adopt_proxy) ? `<span class="mono">${fmtNum(cf.p_adopt_proxy)}</span>` : "—");
+    h += `<div style="margin-top:8px"><span class="badge warn">⚠ 非真值 · 启发式猜测</span></div>`;
+    h += `<div class="cf-note">${esc(cf.note || "这是系统对「你会怎么反应」的启发式猜测，不是真实行为；真值需要事后稀疏探针（暂缓）。校准学习暂缓，先积累数据。")}</div>`;
+  } else {
+    h += `<div class="muted" style="font-size:12px">未到 judge，无反事实可言（counterfactual={}）。</div>`;
+  }
+  return h + `</div>`;
+}
+
+// 原始数据折叠区：裸数字收在这里，不当主角
+function rawHtml(r) {
+  let dump;
+  try { dump = JSON.stringify(r, null, 1); } catch (e) { dump = String(r); }
+  return `<details class="rawbox"><summary>原始数据（字段名同 recorder.py——裸数字收在这里，不当主角）</summary>` +
+    `<div class="raw-dump">${esc(dump)}</div>` +
+    `<div class="raw-legend">字段速查：<b>score</b> 综合分（收益−打断成本）· <b>uncertainty</b> 把握缺口（0＝很有把握，≥0.5 该缓）· <b>reached_judge</b> 是否到达打分环节 · <b>stage</b> judge＝进了决策 / trigger_suppressed＝触发层拦截 · <b>vetoed_by</b> 被哪个闸门否决（null＝没有）· <b>reeval</b> 是否断点重评 · <b>candidate_id</b> 候选轨迹 ID（延迟→重评→过期共享一条）· <b>importance</b> 重要性三维 · <b>counterfactual</b> 反事实代理（非真值）</div></details>`;
+}
+
+/* ============================================================
    视图四：候选详情（过滤/分页/展开轨迹链）
    ============================================================ */
 function detailFiltered() {
@@ -1229,7 +1895,7 @@ function renderDetail() {
   const el = $("#v-detail");
   const D = S.D;
   if (!D.hasTelemetry) {
-    el.innerHTML = "<div class='sec-title'>候选详情</div>" + emptyBox("▤", "暂无记录", "加载 telemetry.jsonl 后，这里逐条浏览候选时刻（含被压下的），点开看 importance / 反事实 / 轨迹链。");
+    el.innerHTML = "<div class='sec-title'>候选详情</div>" + emptyBox("▤", "暂无记录", "加载 telemetry.jsonl 后，这里逐条浏览候选时刻（含被压下的）；点开任意一条，下钻会用白话讲清「为什么是这个动作」——阈值带、分拆解、重评升级、轨迹链。");
     return;
   }
   const f = S.detail;
@@ -1240,7 +1906,7 @@ function renderDetail() {
   // 过滤器
   const actOpts = ["all"].concat(ACTION_ORDER.filter(a => D.byAction[a]));
   const srcOpts = ["all"].concat(Object.keys(D.bySource));
-  let html = "<div class='sec-title'>候选详情<span class='hint'>全量记录含被压下的；同 candidate_id 的延迟→重评→过期串成轨迹链</span></div>";
+  let html = "<div class='sec-title'>候选详情<span class='hint'>全量记录含被压下的；点开下钻——白话讲清「为什么是这个动作」（阈值带/分拆解/重评升级）</span></div>";
   html += "<div class='filters'>";
   html += "<input id='fQ' type='search' placeholder='搜索 candidate_id / 理由 / 来源…' value='" + esc(f.q) + "' aria-label='搜索'>";
   html += "<select id='fStage' aria-label='stage'><option value='all'" + (f.stage === "all" ? " selected" : "") + ">全部 stage</option>" +
@@ -1291,82 +1957,112 @@ function recRow(r) {
     "<span class='c-reason'>" + esc(r.reason || "") + "</span>" +
     "<span class='c-cid'>" + esc(r.candidate_id || "—") + "</span></div>";
 }
+// 下钻主体：叙述优先 IA——动作卡 → 为什么是这个动作 → 阈值带 → 分拆解/重评升级
+// → 现场与信号 → 重要性 → 反事实 → 轨迹链 → 原始数据（折叠）
 function recDetail(r) {
+  const P = JP();
   const a = ACTION_META[r.action] ? r.action : "unknown";
-  const st = r.stage === "trigger_suppressed" ? "trigger_suppressed" : "judge";
-  let html = "<div class='rec-detail expanded' data-detail-for='" + esc(r.candidate_id) + "@" + esc(r.timestamp) + "'><div class='rd-grid'>";
-  // 决策
-  html += "<div class='rd-box'><div class='t'>决策</div>" +
-    "<div class='big-action'><span class='word' style='color:" + actionColor(a) + "'>" + esc(actionLabel(a, r)) + "</span>" +
-    (r.reeval === true ? "<span class='badge info'>断点重评</span>" : "") +
-    (r.vetoed_by ? "<span class='badge bad'>" + esc("被 " + gateName(r.vetoed_by) + " 否决") + "</span>" : "") +
-    (r.reached_judge !== true ? "<span class='badge dim'>未到 judge</span>" : "") + "</div>" +
-    "<div class='kv'><span class='k'>score</span><span class='v mono'>" + (r.score == null ? "null（veto 哨兵）" : fmt3(r.score)) + "</span></div>" +
-    "<div class='kv'><span class='k'>uncertainty</span><span class='v mono'>" + (r.uncertainty == null ? "null" : fmt3(r.uncertainty)) + "</span></div>" +
-    "<div class='kv'><span class='k'>reached_judge</span><span class='v mono'>" + (r.reached_judge === true ? "true" : "false") + "</span></div>" +
-    "<div class='reason-text'>" + esc(r.reason || "（无理由文本）") + "</div></div>";
-  // 信号 + 现场
-  html += "<div class='rd-box'><div class='t'>信号与现场</div>" +
-    "<div class='kv'><span class='k'>来源</span><span class='v'>" + esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") + " <span class='muted mono' style='font-size:11px'>" + esc(r.source || "") + "</span></span></div>" +
-    "<div class='kv'><span class='k'>strength</span><span class='v mono'>" + fmt3(r.strength) + "</span></div>" +
-    "<div class='kv'><span class='k'>confidence</span><span class='v mono'>" + (isNum(r.confidence) ? r.confidence.toFixed(2) : "—") + (isNum(r.confidence) && r.confidence < 0.5 ? " <span class='badge warn'>低置信</span>" : "") + "</span></div>" +
-    "<div class='kv'><span class='k'>时间</span><span class='v mono'>" + esc(fmtFull(r.timestamp)) + "</span></div>" +
-    (r.context ? "<div class='kv'><span class='k'>focus / activity</span><span class='v mono'>" + fmt2(r.context.focus) + " / " + fmt2(r.context.activity) + "</span></div>" : "") +
-    (r.context && isNum(r.context.hour) ? "<div class='kv'><span class='k'>hour:minute</span><span class='v mono'>" + pad2(r.context.hour) + ":" + pad2(r.context.minute) + "</span></div>" : "") +
-    "</div>";
-  // 重要性
-  html += "<div class='rd-box'><div class='t'>重要性（importance）</div>";
-  if (r.importance && typeof r.importance === "object") {
-    const imp = r.importance;
-    const dims = [["goal_relevance", "目标相关"], ["stakes", "利害"], ["time_sensitivity", "时间敏感"]];
-    for (const [k, lab] of dims) {
-      const v = imp[k];
-      html += "<div class='imp-row lit-pending'><span class='k'>" + lab + "</span><div class='imp-track'><i class='imp-fill' style='--w:" + (isNum(v) ? Math.round(v * 100) : 0) + "%'></i></div><span class='n'>" + (isNum(v) ? v.toFixed(2) : "—") + "</span></div>";
+  const suppressed = r.stage === "trigger_suppressed";
+  const preJudge = !suppressed && r.reached_judge !== true;
+  const ac = actionColor(a);
+  let html = `<div class="rec-detail expanded" data-detail-for="${esc(r.candidate_id)}@${esc(r.timestamp)}"><div class="rd-stack">`;
+  // ---- 动作卡：动作＋大白话含义＋徽章＋系统自己的解释（reason 突出但不独撑）----
+  html += `<div class="why-card" style="--wc:${ac}">`;
+  html += `<div class="why-top"><span class="why-word" style="color:${ac}">动作：${esc(actionLabel(a, r))}</span>` +
+    `<span class="why-meaning">${esc(ACTION_PLAIN[a] || "")}</span></div>`;
+  const badges = [];
+  if (r.reeval === true) badges.push(`<span class="badge info">断点重评</span>`);
+  if (r.vetoed_by) badges.push(`<span class="badge bad">被 ${esc(gateName(r.vetoed_by))} 否决</span>`);
+  if (preJudge || suppressed) badges.push(`<span class="badge dim">未到 judge</span>`);
+  if (badges.length) html += `<div class="why-badges">${badges.join("")}</div>`;
+  if (r.reason) {
+    html += `<div class="why-reason"><span class="rl">系统自己的解释（reason）</span>「${esc(r.reason)}」</div>`;
+  }
+  html += `</div>`;
+  // ---- 为什么（叙述）----
+  if (suppressed) {
+    html += `<div class="rd-sec"><div class="t">为什么没进决策<span class="sub">触发层拦下——没有分，也不分级</span></div>` +
+      `<ul class="why-bullets">${suppressionBullets(r)}</ul></div>`;
+  } else if (preJudge) {
+    html += `<div class="rd-sec"><div class="t">为什么没进决策<span class="sub">打分前被硬闸门否决</span></div>` +
+      `<ul class="why-bullets">${vetoBullets(r)}</ul></div>`;
+  } else {
+    const walk = walkJudgeRules(r, P);
+    const lead = whyNarrative(r, P);
+    html += `<div class="rd-sec"><div class="t">为什么是这个动作<span class="sub">按 judge.py 的规则顺序用白话分级（命中即停）</span></div>`;
+    if (lead.length) html += `<div class="why-lead">${lead.map(t => `<p>${t}</p>`).join("")}</div>`;
+    html += ruleChainHtml(walk);
+    const cn = consistencyNote(r, walk);
+    if (cn) html += `<div class="consist ${cn.cls}">${cn.text}</div>`;
+    html += P.injected
+      ? `<div class="bd-note">阈值/权重来源：bake.py 从 judge.py 注入（单一真相源）${P.fallbacks.length ? "；回退项：" + esc(P.fallbacks.join("、")) : ""}。</div>`
+      : `<div class="bd-note">阈值/权重来源：页面内置镜像（镜像 judge.py L32-39）——未经 bake.py 注入；重跑 python viz/bake.py 即可同步。</div>`;
+    html += `</div>`;
+  }
+  // ---- 阈值带 / 分拆解 / 重评升级（有分数才讲）----
+  if (!suppressed && !preJudge && isNum(r.score)) {
+    const first = firstRecOf(r);
+    const sp = deriveScoreParts(r, first, P);
+    html += `<div class="rd-sec"><div class="t">阈值带<span class="sub">这条记录的分落在哪一档——一眼看懂「为什么是这个档」</span></div>${axisHtml(r, P)}</div>`;
+    let preview;
+    if (sp.ok) {
+      preview = sp.verified
+        ? `收益 ${fmtNum(sp.benefit)} − 成本 ${fmtNum(sp.cost)} ＝ ${fmtNum(sp.recomputed)} ≈ 记录 ${fmtNum(r.score)} ✓`
+        : `重算 ${fmtNum(sp.recomputed)} ≠ 记录 ${fmtNum(r.score)}（详见内部）`;
+    } else {
+      preview = "缺数据，无法重算";
     }
-    const tf = TIMEFORM_META[imp.time_form];
-    html += "<div class='kv' style='margin-top:8px'><span class='k'>综合 score</span><span class='v mono'>" + fmt3(imp.score) + "</span></div>" +
-      "<div class='kv'><span class='k'>时间形态</span><span class='v'>" + (tf ? esc(tf.label) + " <span class='muted' style='font-size:11px'>（过期窗口 " + tf.expiry + " 分钟）</span>" : "<span class='mono'>" + esc(imp.time_form || "—") + "</span>") + "</span></div>";
-  } else {
-    html += "<div class='muted' style='font-size:12px'>触发抑制记录不做重要性评估（importance=null，未进 judge）。</div>";
+    html += `<details class="rd-sec bd"><summary>分怎么来的<span class="sub">收益/成本/把握缺口拆解 · 口径同 judge.py</span> · ${esc(preview)}</summary>` +
+      `<div class="bd-body">${breakdownHtml(r, first, P, sp)}</div></details>`;
+    const up = (r.reeval === true && first && first !== r) ? upgradeStory(r, first, P) : null;
+    if (up) {
+      html += `<div class="rd-sec"><div class="t">重评升级路径<span class="sub">延迟 → 重评 → ${esc(actionLabel(r.action))}：分是怎么被推上去的</span></div>${upgradeHtml(r, up, P)}</div>`;
+    }
   }
-  html += "</div>";
-  // 反事实
-  html += "<div class='rd-box'><div class='t'>反事实代理</div>";
-  const cf = r.counterfactual;
-  if (cf && typeof cf === "object" && Object.keys(cf).length) {
-    const pred = { adopt: "预计采纳/回应", ignore: "预计无视", negative: "预计引起反感" }[cf.predicted_24h_response] || cf.predicted_24h_response || "—";
-    html += "<div class='kv'><span class='k'>predicted_24h_response</span><span class='v'>" + esc(pred) + "</span></div>" +
-      "<div class='kv'><span class='k'>p_adopt_proxy</span><span class='v mono'>" + fmt3(cf.p_adopt_proxy) + "</span></div>" +
-      (cf.is_ground_truth === false ? "<div style='margin-top:8px'><span class='badge warn'>⚠ 非真值</span></div>" : "") +
-      "<div class='cf-note'>" + esc(cf.note || "启发式估计，非真实 24h 行为；校准学习暂缓，先积累数据。") + "</div>";
-  } else {
-    html += "<div class='muted' style='font-size:12px'>未到 judge，无反事实可言（counterfactual={}）。</div>";
-  }
-  html += "</div></div>";
-  // 轨迹链
+  // ---- 次要信息（注解化）＋轨迹链＋原始数据 ----
+  html += sceneHtml(r);
+  html += importanceHtml(r, P);
+  html += counterfactualHtml(r);
   html += chainHtml(r);
-  html += "</div>";
+  html += rawHtml(r);
+  html += `</div></div>`;
   return html;
 }
 function chainHtml(r) {
   const seq = (S.D.byCand.get(r.candidate_id) || []);
-  let html = "<div class='chain'><div class='t' style='font-size:11px;color:var(--muted);letter-spacing:.1em;margin:4px 0 6px'>同 candidate_id 轨迹链（延迟 → 重评 → 过期）</div>";
-  if (seq.length <= 1) {
-    return html + "<div class='muted' style='font-size:12px;padding:2px 0 6px'>单点记录——无延迟/重评轨迹（本候选未入延迟队列）。</div></div>";
+  let html = `<div class="rd-sec"><div class="t">轨迹链<span class="sub">同 candidate_id：延迟 → 重评 → 过期共享一条轨迹</span></div>`;
+  if (!r.candidate_id || seq.length <= 1) {
+    return html + `<div class="muted" style="font-size:12px;padding:2px 0">单点记录——本候选未入延迟队列（无重评/过期轨迹）。</div></div>`;
   }
+  let prev = null;
   for (const s of seq) {
     const a = ACTION_META[s.action] ? s.action : "unknown";
     const cur = s === r;
+    if (prev) {
+      // 连接说明：等了多久＋分数变化（升级逻辑的轨迹侧呈现）
+      const t0 = tsDate(prev.timestamp), t1 = tsDate(s.timestamp);
+      const mins = (t0 && t1) ? Math.round((t1 - t0) / 60000) : null;
+      const d = (isNum(prev.score) && isNum(s.score)) ? s.score - prev.score : null;
+      const bits = [];
+      if (mins != null) bits.push("等了 " + fmtNum(mins) + " 分钟");
+      if (d != null && Math.abs(d) >= 0.005) bits.push("分数 " + (d > 0 ? "↑+" : "↓") + fmtNum(Math.abs(d)));
+      if (bits.length) html += `<div class="chain-wait">${bits.join(" · ")}</div>`;
+    }
     let why = s.reason || "";
     if (s.vetoed_by === "expiry") why = "过期作废 · " + why;
     else if (s.reeval === true && !s.vetoed_by) why = (cur ? "" : "重评 · ") + why;
-    html += "<div class='chain-step" + (cur ? " cur" : "") + "'>" +
-      "<span class='ct'>" + esc(fmtTime(s.timestamp)) + "</span>" +
-      "<span class='cl'><i style='background:" + actionColor(a) + "'></i></span>" +
-      "<span class='cb'>" + esc(actionLabel(a, s)) + (s.reeval ? " <span class='badge info' style='margin-left:4px'>reeval</span>" : "") + (s.vetoed_by ? " <span class='badge bad' style='margin-left:4px'>" + esc(gateName(s.vetoed_by)) + "</span>" : "") +
-      (why ? "<div class='why'>" + esc(why) + "</div>" : "") + "</span></div>";
+    html += `<div class="chain-step${cur ? " cur" : ""}">` +
+      `<span class="ct">${esc(fmtTime(s.timestamp))}</span>` +
+      `<span class="cl"><i style="background:${actionColor(a)}"></i></span>` +
+      `<span class="cb">${esc(actionLabel(a, s))}` +
+      (isNum(s.score) ? ` · 分 <b class="mono">${fmtNum(s.score)}</b>` : "") +
+      (s.reeval ? ` <span class="badge info" style="margin-left:4px">reeval</span>` : "") +
+      (s.vetoed_by ? ` <span class="badge bad" style="margin-left:4px">${esc(gateName(s.vetoed_by))}</span>` : "") +
+      (why ? `<div class="why">${esc(why)}</div>` : "") +
+      `</span></div>`;
+    prev = s;
   }
-  return html + "</div>";
+  return html + `</div>`;
 }
 function bindDetail(el, list) {
   const f = S.detail;
