@@ -1,6 +1,6 @@
 """静默部署 runner 单测（Task 6）：注入 FakeClock/FakeSleep＋tmp data-dir，
 不依赖真实系统与真实时间；钉住静默保证、下班开关立即退出、数据落盘位置、
-非 win32 默认后端报错路径、日历通道静默缺席、focus 常量与情绪通道静默。"""
+平台分派（win32/darwin/其他）、日历通道静默缺席、focus 常量与情绪通道静默。"""
 import json
 import sys
 from datetime import datetime, timedelta
@@ -128,7 +128,7 @@ def test_off_switch_exits_immediately_without_collecting(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# 3. 非 win32 默认后端 → 清晰报错退出码非 0；--fixture 不受平台限制
+# 3. 不支持的平台（非 win32/darwin）默认后端 → 清晰报错退出码非 0；--fixture 不受平台限制
 # ---------------------------------------------------------------------------
 
 def test_non_win32_default_backend_errors_with_clear_message(tmp_path, monkeypatch, capsys):
@@ -145,6 +145,24 @@ def test_fixture_mode_works_on_non_win32(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     rc = main(_fixture_args(tmp_path), clock=FakeClock(), sleep=fake_sleep)
     assert rc == 0
+
+
+def test_make_system_backend_dispatches_by_platform(monkeypatch):
+    """平台分派：darwin→Mac／win32→Win（哨兵替身，免真 windll）／其他→清晰报错。"""
+    import kairos.live as live_mod
+    from kairos.collect import MacSystemBackend
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert isinstance(live_mod.make_system_backend(), MacSystemBackend)
+
+    sentinel = object()
+    monkeypatch.setattr(live_mod, "WinSystemBackend", lambda: sentinel)
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert live_mod.make_system_backend() is sentinel
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    with pytest.raises(RuntimeError, match="不支持的平台"):
+        live_mod.make_system_backend()
 
 
 # ---------------------------------------------------------------------------

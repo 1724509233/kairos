@@ -3,7 +3,7 @@
 依赖内核（adaptive.triggers/models），内核不依赖本包。
 """
 
-from .system import SystemBackend, WinSystemBackend, FakeSystemBackend
+from .system import SystemBackend, WinSystemBackend, MacSystemBackend, FakeSystemBackend
 from .sources import (
     CalendarEntry,
     FocusShiftCollector,

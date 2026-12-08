@@ -2,7 +2,8 @@
 
 设计要点（docs/plans/2026-12-07-phase1-silent-foundation.md Task 2）：
 - 后端注入：SystemBackend ABC → 测试可移植（FakeSystemBackend），
-  真实采集走 WinSystemBackend（ctypes：user32/kernel32，仅 win32）；
+  真实采集按平台分派：WinSystemBackend（ctypes：user32/kernel32，仅 win32）
+  ／MacSystemBackend（纯 stdlib＋osascript/ioreg 子进程，仅 darwin）；
 - 隐私口径（前置决策已定）：元数据默认——进程名/事件存在＋时间；
   **内容**（窗口标题、日历事件标题）仅在 PrivacyPolicy.allow_content=True 时读取；
 - 下班开关（OffSwitch 标志文件）扩展到全部采集面（由 runner 在每 tick 检查）；
@@ -14,10 +15,12 @@
 from __future__ import annotations
 
 import ctypes
+import re
+import subprocess
 import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +119,86 @@ class WinSystemBackend(SystemBackend):
             return True
         self._user32.CloseDesktop(desktop)
         return False
+
+
+class MacSystemBackend(SystemBackend):
+    """macOS 真实采集后端（纯 stdlib：osascript/ioreg 子进程，无新依赖）。
+
+    隐私口径与 Win 后端一致：foreground_process/idle_seconds/is_locked 只取
+    元数据；window_title 属内容字段，仅在 PrivacyPolicy.allow_content=True 时
+    由调用方取用。非 darwin 平台构造即报清晰错误。
+
+    实现口径（v0，诚实降级——判不了不抛，按保守方向落）：
+    - 前台应用：System Events 的 frontmost 进程名（首次运行会触发系统
+      TCC「自动化」授权弹窗；被拒/超时 → None，焦点通道自然静默）；
+    - 空闲：ioreg IOHIDSystem 的 HIDIdleTime（纳秒；无需 TCC）；
+    - 锁屏：frontmost ∈ {loginwindow, ScreenSaverEngine} → 锁定（近似：
+      锁屏界面/屏保归这些进程；屏保无密码也按锁定处理——保守方向，
+      暂停采集优先）。判不了 → False（采集照常，焦点通道自会静默）。
+
+    runner 可注入（测试用假 runner 喂输出形状，不打真系统）。
+    """
+
+    #: 子进程超时（秒）——TCC 弹窗无人应答时不致挂死 tick
+    _CMD_TIMEOUT = 5.0
+    #: 锁屏/屏保进程名（frontmost 命中即视为锁定）
+    _LOCKED_PROCESSES = frozenset({"loginwindow", "ScreenSaverEngine"})
+    #: System Events 查询脚本（frontmost 进程名 / 其第一窗口标题）
+    _OSA_FRONTMOST = ("tell application \"System Events\" to "
+                      "name of first application process whose frontmost is true")
+    _OSA_FRONT_WINDOW = ("tell application \"System Events\" to "
+                         "name of window 1 of "
+                         "(first application process whose frontmost is true)")
+
+    def __init__(self, runner: Optional[Callable[..., "subprocess.CompletedProcess"]] = None) -> None:
+        if sys.platform != "darwin":
+            raise RuntimeError("仅支持 macOS")
+        self._run = runner or subprocess.run
+
+    def _osa(self, script: str) -> Optional[str]:
+        """跑一条 osascript；成功返回 stdout.strip()（可空串），失败返回 None。"""
+        try:
+            proc = self._run(["osascript", "-e", script],
+                             capture_output=True, text=True, timeout=self._CMD_TIMEOUT)
+        except (subprocess.SubprocessError, OSError):
+            return None
+        if proc.returncode != 0:
+            return None
+        return (proc.stdout or "").strip()
+
+    def foreground_process(self) -> Optional[str]:
+        """frontmost 应用进程名（元数据，如 "Safari"）。"""
+        name = self._osa(self._OSA_FRONTMOST)
+        return name or None
+
+    def window_title(self) -> Optional[str]:
+        """frontmost 应用第一窗口标题（内容字段——调用方须先过 PrivacyPolicy 门）。
+
+        无窗口的应用 → osascript 报错 → None（不抛）。
+        """
+        title = self._osa(self._OSA_FRONT_WINDOW)
+        return title or None
+
+    def idle_seconds(self) -> float:
+        """最后一次键鼠输入距今的秒数（ioreg HIDIdleTime，纳秒→秒）。"""
+        try:
+            proc = self._run(["ioreg", "-c", "IOHIDSystem"],
+                             capture_output=True, text=True, timeout=self._CMD_TIMEOUT)
+        except (subprocess.SubprocessError, OSError):
+            return 0.0
+        if proc.returncode != 0:
+            return 0.0
+        match = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', proc.stdout or "")
+        if not match:
+            return 0.0  # 无 IOHIDSystem（headless 等）→ 0.0（与 Win 失败口径一致）
+        return max(0.0, int(match.group(1)) / 1e9)
+
+    def is_locked(self) -> bool:
+        """锁屏/屏保检测：frontmost 进程 ∈ 锁定集合 → True；判不了 → False。"""
+        name = self._osa(self._OSA_FRONTMOST)
+        if name is None:
+            return False
+        return name in self._LOCKED_PROCESSES
 
 
 class FakeSystemBackend(SystemBackend):

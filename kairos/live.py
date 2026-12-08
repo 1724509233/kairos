@@ -23,7 +23,9 @@ telemetry.jsonl，不产生任何用户可见行为。quiet hours 闸门照常�
     python -m kairos.live [--minutes 60] [--calendar-dir DIR] [--data-dir data]
                        [--fixture] [--tick-seconds 60]
 
-- 默认 WinSystemBackend（ctypes 真实采集）；非 win32 → 清晰报错退出码非 0。
+- 默认按平台分派真实后端：win32 → WinSystemBackend（ctypes）；
+  darwin → MacSystemBackend（osascript/ioreg，纯 stdlib）；其他平台
+  → 清晰报错退出码非 0。
 - --fixture：FakeSystemBackend＋合成日程（测试/演示，不碰真实系统；
   此模式下 --calendar-dir 被忽略）。
 - --calendar-dir 未指定或目录无 .ics → 日历通道静默缺席（不报错）。
@@ -50,6 +52,7 @@ from .collect import (
     IcsCalendarSource,
     IdleTransitionCollector,
     LockSessionCollector,
+    MacSystemBackend,
     OffSwitch,
     PrivacyPolicy,
     SystemBackend,
@@ -330,11 +333,20 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def make_system_backend() -> SystemBackend:
+    """平台分派真实采集后端：win32→Win／darwin→Mac；其他平台清晰报错。"""
+    if sys.platform == "win32":
+        return WinSystemBackend()
+    if sys.platform == "darwin":
+        return MacSystemBackend()
+    raise RuntimeError(f"不支持的平台：{sys.platform}（仅 Windows/macOS）")
+
+
 def build_runner(args: argparse.Namespace,
                  clock: Callable[[], datetime] = datetime.now,
                  sleep: Callable[[float], None] = time.sleep) -> LiveRunner:
     """按 CLI 参数装配 runner。--fixture → 合成后端＋合成日程；
-    默认 WinSystemBackend（非 win32 构造即 RuntimeError，由 main 捕获报错）。"""
+    默认按平台分派（make_system_backend；不支持的平台 RuntimeError 由 main 捕获报错）。"""
     storage = StorageConfig(root=args.data_dir)
     off_switch = OffSwitch(storage.root / OFF_SWITCH_FILENAME)
 
@@ -359,7 +371,7 @@ def build_runner(args: argparse.Namespace,
             tick_seconds=args.tick_seconds, minutes=args.minutes,
         )
 
-    backend = WinSystemBackend()  # 非 win32 → RuntimeError("仅支持 Windows")
+    backend = make_system_backend()  # 不支持的平台 → RuntimeError("不支持的平台：…")
     calendar = (IcsCalendarSource(args.calendar_dir, PrivacyPolicy())
                 if args.calendar_dir else None)
     return LiveRunner(
