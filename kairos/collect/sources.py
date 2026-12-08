@@ -210,6 +210,15 @@ class FocusShiftCollector(Trigger):
             strength=0.6, confidence=0.9, payload=payload, is_breakpoint=True,
         ))
 
+    def current_dwell_minutes(self, now: datetime) -> Optional[float]:
+        """当前前台进程的已驻留分钟数（供 WorldState 探针锚点）。
+
+        尚未建档（首次 poll 之前）→ None；建档后 = (now - _since)/60。
+        """
+        if self._since is None:
+            return None
+        return (now - self._since).total_seconds() / 60.0
+
 
 class IdleTransitionCollector(Trigger):
     """长空闲 → 活跃转换断点：空闲 ≥ idle_break_minutes 后回到键鼠活跃 = 回到任务。

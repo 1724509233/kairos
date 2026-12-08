@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from kairos.adaptive.models import WorldState
 from kairos.collect import FakeSystemBackend, IcsCalendarSource, OffSwitch, PrivacyPolicy
 from kairos.live import (
     FOCUS_V0,
@@ -107,6 +108,33 @@ def test_ring_buffer_holds_recent_worlds_in_memory(tmp_path):
     assert runner.emotion_trigger.fire_count == 0
     # RingBuffer 结构上不落盘：data-dir 下没有 ring 相关文件
     assert not list(tmp_path.glob("*ring*"))
+
+
+def test_build_world_fills_foreground_and_dwell(tmp_path):
+    """_build_world 填充 foreground+dwell_minutes（探针锚点，只存不决策）；
+    隐私红线：只读进程名（元数据），窗口标题（内容字段）绝不被读取。"""
+    backend = FakeSystemBackend(foreground="TestApp", title="机密文档.docx - Word")
+    runner = LiveRunner(
+        backend=backend, policy=PrivacyPolicy(),
+        off_switch=OffSwitch(tmp_path / OFF_SWITCH_FILENAME),
+        storage=StorageConfig(root=tmp_path),
+        clock=FakeClock(), sleep=fake_sleep,
+        tick_seconds=0.0, minutes=1.0,
+    )
+    # 首次 poll 前：驻留起点未建档 → dwell=None；foreground 照常填
+    w0 = runner._build_world(T0)
+    assert w0.foreground == "TestApp"
+    assert w0.dwell_minutes is None
+    # poll 建档后：dwell 按 now 计算（_build_world 先于 registry.poll_all 跑，
+    # _since 反映上一 tick——一 tick 粒度可接受，不改 poll 顺序）
+    runner.focus_shift.poll(WorldState(now=T0))
+    w1 = runner._build_world(T0 + timedelta(minutes=7))
+    assert w1.foreground == "TestApp"
+    assert w1.dwell_minutes == pytest.approx(7.0)
+    # focus 维持常量（前台应用 ≠ focus，勿混）；emotion 仍静默
+    assert w1.focus == FOCUS_V0 == 0.3 and w1.emotion is None
+    # 隐私红线：窗口标题（内容字段）从未被读取
+    assert backend.calls.get("window_title", 0) == 0
 
 
 # ---------------------------------------------------------------------------

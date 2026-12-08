@@ -1,4 +1,4 @@
-"""接线单测：Judge 从 Calibrator 读参（Task 3）。"""
+"""接线单测：Judge 从 Calibrator 读参（Task 3）＋ judge 不消费探针锚点。"""
 from datetime import datetime
 
 from kairos.adaptive.calibration import Calibrator
@@ -43,3 +43,18 @@ def test_judge_uses_calibrator_weights():
     d_high = Judge(calibrator=Calibrator({"schedule_breakpoint": 0.85}, 0.60)).judge(m, w)
     assert not d_low.importance_override          # 会议非压倒
     assert d_low.score != d_high.score           # 权重不同 → score 不同（weights 路径被走到）
+
+
+def test_judge_ignores_foreground_and_dwell():
+    """红线钉住「只存不改规则」：foreground/dwell_minutes 只是探针锚点——
+    同一 CandidateMoment，WorldState 设不设这两字段，judge 输出必须完全一致。"""
+    ev = TriggerEvent(source="schedule_breakpoint", timestamp=datetime(2026, 12, 6, 10, 0),
+                      strength=0.8, confidence=0.9,
+                      payload={"kind": "task_breakpoint", "prev_app": "a", "new_app": "b"})
+    w_plain = WorldState(now=datetime(2026, 12, 6, 10, 0), focus=0.3)
+    w_anchor = WorldState(now=datetime(2026, 12, 6, 10, 0), focus=0.3,
+                          foreground="TestApp", dwell_minutes=15.0)
+    j = Judge()
+    d_plain = j.judge(CandidateMoment(event=ev, world=w_plain), w_plain)
+    d_anchor = j.judge(CandidateMoment(event=ev, world=w_anchor), w_anchor)
+    assert d_plain == d_anchor   # action/score/uncertainty/reason 全同

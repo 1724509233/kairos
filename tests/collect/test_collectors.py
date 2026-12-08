@@ -52,6 +52,21 @@ def test_focus_shift_respects_dwell_and_fires_once():
     assert c.poll(WorldState(now=T0 + timedelta(minutes=22))) is None
 
 
+def test_current_dwell_minutes_tracks_foreground_residence():
+    """current_dwell_minutes：探针锚点（只存不决策）——未建档 → None；
+    建档后 = (now - _since)/60；应用切换重置起点。"""
+    backend = FakeSystemBackend(foreground="code.exe")
+    c = FocusShiftCollector(backend, PrivacyPolicy(), dwell_minutes=10)
+    # 首次 poll 之前未建档 → None
+    assert c.current_dwell_minutes(T0) is None
+    c.poll(WorldState(now=T0))  # 首次观察只建档（_since=T0）
+    assert c.current_dwell_minutes(T0) == pytest.approx(0.0)
+    assert c.current_dwell_minutes(T0 + timedelta(minutes=7)) == pytest.approx(7.0)
+    backend.set_foreground("chrome.exe")
+    c.poll(WorldState(now=T0 + timedelta(minutes=7)))  # 切换 → 驻留起点重置
+    assert c.current_dwell_minutes(T0 + timedelta(minutes=10)) == pytest.approx(3.0)
+
+
 # ---------------------------------------------------------------------------
 # 2. 隐私默认：allow_content=False 时 window_title 从未被调用
 # ---------------------------------------------------------------------------

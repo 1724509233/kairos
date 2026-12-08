@@ -8,7 +8,10 @@
 5. importance 五键齐全，score 与 Importance.score 一致；
 6. record_suppressed：stage/action/score/importance 契约；连续两条 id 不同；
 7. 抑制事件经 poll_all_detailed 能被取出（冷却场景）。
+8. 探针锚点：record/record_suppressed 的 context 含 foreground+dwell_minutes
+   （只存不决策；None 容错；judge 不消费——见 test_decision.py）。
 """
+import json
 from datetime import datetime
 
 import pytest
@@ -240,3 +243,40 @@ def test_emotion_cooldown_suppression():
     fired, suppressed = registry.poll_all_detailed(ws)
     assert not fired and len(suppressed) == 1
     assert suppressed[0].payload["_suppress_reason"] == "冷却抑制"
+
+
+# --- 8. 探针锚点：context 含 foreground+dwell_minutes（只存不决策） ---
+
+def test_record_context_includes_foreground_and_dwell(tel):
+    world = _world()
+    world.foreground = "TestApp"
+    world.dwell_minutes = 12.34
+    m = CandidateMoment(event=_ev(), world=world)
+    rec = tel.record(m, Decision(Action.PROBE, 0.40, 0.30, "桩"), world)
+    assert rec.context["foreground"] == "TestApp"
+    assert rec.context["dwell_minutes"] == 12.3   # round 1 位小数
+    # 落盘行同样携带（探针/审计读 telemetry.jsonl）
+    line = json.loads(tel.path.read_text(encoding="utf-8").splitlines()[0])
+    assert line["context"]["foreground"] == "TestApp"
+    assert line["context"]["dwell_minutes"] == 12.3
+    # 向后兼容：未设 foreground/dwell 的 WorldState → context 里为 None
+    w2 = _world()
+    rec2 = tel.record(CandidateMoment(event=_ev(), world=w2),
+                      Decision(Action.PROBE, 0.40, 0.30, "桩"), w2)
+    assert rec2.context["foreground"] is None
+    assert rec2.context["dwell_minutes"] is None
+
+
+def test_record_suppressed_context_includes_foreground_and_dwell(tel):
+    world = _world(hour=14)
+    world.foreground = "TestApp"
+    world.dwell_minutes = 3.0
+    rec = tel.record_suppressed(_ev("rhythm_deviation", ts=world.now),
+                                world, "冷却抑制")
+    assert rec.context["foreground"] == "TestApp"
+    assert rec.context["dwell_minutes"] == 3.0
+    # None 容错：未设字段 → None
+    w2 = _world(hour=15)
+    rec2 = tel.record_suppressed(_ev("rhythm_deviation", ts=w2.now), w2, "冷却抑制")
+    assert rec2.context["foreground"] is None
+    assert rec2.context["dwell_minutes"] is None

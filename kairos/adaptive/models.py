@@ -92,6 +92,10 @@ class WorldState:
     activity: float = 0.0                      # 0..1 当前活动水平（节律检测用）
     emotion: Optional[float] = None            # 当前帧情绪强度（合成流输入）
     user_messages: list[str] = field(default_factory=list)  # 本分钟收到的显式消息
+    # 探针锚点（只存不决策）：前台进程名＝元数据（可存）；窗口标题＝内容字段
+    # （需授权，不入 WorldState）。judge 不消费这两字段——不改决策规则。
+    foreground: Optional[str] = None           # 前台进程名（如 "Safari"）
+    dwell_minutes: Optional[float] = None      # 当前前台应用已驻留分钟数
 
 
 @dataclass

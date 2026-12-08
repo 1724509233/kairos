@@ -62,6 +62,11 @@ class JsonlTelemetry:
                 "minute": world.now.minute,
                 "focus": round(world.focus, 2),
                 "activity": round(world.activity, 2),
+                # 探针锚点（只存不决策）：前台应用＋驻留（进程名=元数据；
+                # 窗口标题=内容字段需授权，不入遥测）
+                "foreground": world.foreground,
+                "dwell_minutes": (round(world.dwell_minutes, 1)
+                                  if world.dwell_minutes is not None else None),
             },
             counterfactual=counterfactual_proxy(moment, decision),
             candidate_id=moment.candidate_id,
@@ -107,6 +112,10 @@ class JsonlTelemetry:
                 "focus": round(world.focus, 2),
                 "activity": round(world.activity, 2),
                 "source": event.source,
+                # 探针锚点（只存不决策）：与 record() 同口径
+                "foreground": world.foreground,
+                "dwell_minutes": (round(world.dwell_minutes, 1)
+                                  if world.dwell_minutes is not None else None),
             },
             counterfactual={},   # 未到 judge，无反事实可言
             candidate_id=uuid.uuid4().hex[:12],

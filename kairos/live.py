@@ -183,12 +183,19 @@ class LiveRunner:
 
     def _build_world(self, now: datetime) -> WorldState:
         """构建现场快照：activity=真实采样；focus=常量（专注度感知暂缓）；
-        emotion=None → 情绪通道静默。"""
+        emotion=None → 情绪通道静默；foreground/dwell_minutes=探针锚点
+        （只存入遥测，judge 不消费——不改决策规则）。
+
+        注意：本方法在 registry.poll_all 之前跑，focus_shift 的驻留起点
+        `_since` 反映上一 tick 的状态——一 tick（默认 60s）粒度可接受。
+        """
         return WorldState(
             now=now,
             focus=self.focus,
             activity=self.idle_transition.sample_activity(),
             emotion=None,
+            foreground=self.backend.foreground_process(),
+            dwell_minutes=self.focus_shift.current_dwell_minutes(now),
         )
 
     def _tick(self, now: datetime) -> None:
