@@ -94,7 +94,11 @@ def run_validate(live: PriorsStore, records: list[dict], *,
 
     零遥测/零先验都不崩溃（validate_against_telemetry 契约）。
     """
-    results = validate_against_telemetry(live.load(), records)
+    # 治理红线：只检验 approved 先验（与审计面 surface.py 同口径）——rejected/
+    # pending 不消费；否则已撤销先验仍被「检验」并报 confirmed，误导且违背「只有
+    # approved 生效」。
+    results = validate_against_telemetry(
+        [e for e in live.load() if e.review == REVIEW_APPROVED], records)
     hits = [r for r in results if r["verdict"] != "insufficient_data"]
     summary = {
         "date": today or date.today().isoformat(),

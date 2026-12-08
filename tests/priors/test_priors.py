@@ -201,6 +201,28 @@ def test_validate_rhythm_insufficient_samples():
     assert result["verdict"] == "insufficient_data"
 
 
+def test_run_validate_only_validates_approved(tmp_path):
+    """治理红线：run_validate 只检验 approved 先验（rejected/pending 不消费）。
+
+    钉住 review.py 的过滤——否则已撤销（rejected）先验仍被检验并报
+    confirmed，与审计面（surface 过滤 approved）＋「只有 approved 生效」红线矛盾。
+    """
+    from kairos.priors.review import run_validate
+    live = PriorsStore(tmp_path / "live.json")
+    live.save([
+        _entry(key="r-appr", layer="world", kind="rhythm",
+               value={"hours": [[9, 18]]}, review="approved"),
+        _entry(key="r-rej", layer="world", kind="rhythm",
+               value={"hours": [[9, 18]]}, review="rejected"),
+        _entry(key="r-pend", layer="world", kind="rhythm",
+               value={"hours": [[9, 18]]}, review="pending"),
+    ])
+    records = [_rec(hour=h) for h in (10, 11, 14, 15, 16, 17)]  # ≥5 且全落 9-18
+    summary = run_validate(live, records)
+    assert summary["n_priors"] == 1                    # rejected/pending 未被检验
+    assert [h["key"] for h in summary["hits"]] == ["r-appr"]
+
+
 def test_validate_domain_confirmed_and_conflict():
     entry = _entry(key="domain.work", layer="world", kind="domain_map",
                    value={"expected_score": 0.6})
