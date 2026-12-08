@@ -9,7 +9,8 @@
 6. record_suppressed：stage/action/score/importance 契约；连续两条 id 不同；
 7. 抑制事件经 poll_all_detailed 能被取出（冷却场景）。
 8. 探针锚点：record/record_suppressed 的 context 含 foreground+dwell_minutes
-   （只存不决策；None 容错；judge 不消费——见 test_decision.py）。
+   ＋locked＋event（payload 整体嵌套不摊平；只存不决策；None 容错；
+   judge 不消费——见 test_decision.py）。
 """
 import json
 from datetime import datetime
@@ -280,3 +281,39 @@ def test_record_suppressed_context_includes_foreground_and_dwell(tel):
     rec2 = tel.record_suppressed(_ev("rhythm_deviation", ts=w2.now), w2, "冷却抑制")
     assert rec2.context["foreground"] is None
     assert rec2.context["dwell_minutes"] is None
+
+
+def test_record_context_includes_locked_and_event_payload(tel):
+    """context 含 locked＋event：payload 整体嵌套成子 dict（不摊平——
+    rhythm payload 的 "hour" 若摊平会与 context 顶层 "hour" 撞键）。"""
+    world = _world()  # hour=12
+    world.locked = True
+    payload = {"hour": 22, "deviation": 0.4, "baseline": 0.1}  # 节律偏离样式
+    m = CandidateMoment(event=_ev("rhythm_deviation", payload=payload), world=world)
+    rec = tel.record(m, Decision(Action.PROBE, 0.40, 0.30, "桩"), world)
+    assert rec.context["locked"] is True
+    assert rec.context["event"] == payload        # 整个 payload 嵌套，键齐
+    assert rec.context["event"]["hour"] == 22     # payload 的 hour 在 event 内
+    assert rec.context["hour"] == 12              # 顶层 hour 未被撞掉（嵌套理由）
+    # 落盘行同样携带（探针/审计读 telemetry.jsonl）
+    line = json.loads(tel.path.read_text(encoding="utf-8").splitlines()[0])
+    assert line["context"]["locked"] is True
+    assert line["context"]["event"] == payload
+
+
+def test_record_suppressed_context_includes_locked_and_event(tel):
+    world = _world(hour=14)
+    world.locked = False
+    payload = {"kind": "task_breakpoint", "prev_app": "code.exe",
+               "new_app": "chrome.exe", "detail": "code.exe → chrome.exe（驻留 14 分钟）",
+               "_suppress_reason": "冷却抑制"}
+    rec = tel.record_suppressed(_ev("schedule_breakpoint", ts=world.now,
+                                    payload=payload),
+                                world, "冷却抑制")
+    assert rec.context["locked"] is False
+    assert rec.context["event"] == payload        # 含内部标记，整体嵌套
+    # None 容错：未设 locked → None；空 payload → 嵌套空 dict
+    w2 = _world(hour=15)
+    rec2 = tel.record_suppressed(_ev("rhythm_deviation", ts=w2.now), w2, "冷却抑制")
+    assert rec2.context["locked"] is None
+    assert rec2.context["event"] == {}

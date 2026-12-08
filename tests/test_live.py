@@ -137,6 +137,27 @@ def test_build_world_fills_foreground_and_dwell(tmp_path):
     assert backend.calls.get("window_title", 0) == 0
 
 
+def test_build_world_fills_locked(tmp_path):
+    """_build_world 填充 locked（锁屏状态=元数据探针锚点，只存不决策）；
+    WorldState.locked 默认 None（向后兼容：旧构造不受影响）。"""
+    # 默认构造（不带 locked）→ None
+    assert WorldState(now=T0).locked is None
+    # FakeSystemBackend(locked=True/False) → world.locked 如实填充
+    for locked_state in (True, False):
+        backend = FakeSystemBackend(foreground="TestApp", locked=locked_state)
+        runner = LiveRunner(
+            backend=backend, policy=PrivacyPolicy(),
+            off_switch=OffSwitch(tmp_path / OFF_SWITCH_FILENAME),
+            storage=StorageConfig(root=tmp_path),
+            clock=FakeClock(), sleep=fake_sleep,
+            tick_seconds=0.0, minutes=1.0,
+        )
+        w = runner._build_world(T0)
+        assert w.locked is locked_state
+        # 隐私红线：is_locked 只出布尔元数据；窗口标题从未被读取
+        assert backend.calls.get("window_title", 0) == 0
+
+
 # ---------------------------------------------------------------------------
 # 2. OffSwitch 置位 → 立即退出（不采集）
 # ---------------------------------------------------------------------------

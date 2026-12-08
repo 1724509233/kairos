@@ -62,11 +62,16 @@ class JsonlTelemetry:
                 "minute": world.now.minute,
                 "focus": round(world.focus, 2),
                 "activity": round(world.activity, 2),
-                # 探针锚点（只存不决策）：前台应用＋驻留（进程名=元数据；
-                # 窗口标题=内容字段需授权，不入遥测）
+                # 探针锚点（只存不决策）：前台应用＋驻留＋锁屏（均为元数据；
+                # 窗口标题/消息=内容字段需授权，不入遥测）
                 "foreground": world.foreground,
                 "dwell_minutes": (round(world.dwell_minutes, 1)
                                   if world.dwell_minutes is not None else None),
+                "locked": world.locked,
+                # 触发事件 payload 整体嵌套为子 dict（不摊平——rhythm 的
+                # "hour" 等键会与 context 顶层撞键）：断点细节/日历上下文/
+                # 节律偏离等采集上下文随遥测入库（probe/audit 的记忆锚点）
+                "event": ev.payload,
             },
             counterfactual=counterfactual_proxy(moment, decision),
             candidate_id=moment.candidate_id,
@@ -116,6 +121,10 @@ class JsonlTelemetry:
                 "foreground": world.foreground,
                 "dwell_minutes": (round(world.dwell_minutes, 1)
                                   if world.dwell_minutes is not None else None),
+                "locked": world.locked,
+                # 被抑制事件的 payload 整体嵌套（含 _suppress_reason 内部
+                # 标记；不摊平避免与顶层 hour 等撞键）
+                "event": event.payload,
             },
             counterfactual={},   # 未到 judge，无反事实可言
             candidate_id=uuid.uuid4().hex[:12],
