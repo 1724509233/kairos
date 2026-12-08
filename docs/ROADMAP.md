@@ -18,7 +18,7 @@
 | 阶段 | 主题 | 呈现档 | 核心产出 |
 |---|---|---|---|
 | 0 ✅ 已完成 | 设计基线＋第一刀 testbed | — | `src/` 触发/决策/遥测/校准＋合成演示（13 测试绿）；设计决策日志（基线六条＋重要性定义＋压倒）；校准环 spec+plan（已完成） |
-| 1 🔧 | 静默部署地基 | 0–1 | 采集接电、遥测 schema 补全、审计面 v0、冷启动蒸馏、指标 3 ——**机制已全部落地（2026-12-07）；先验人审已完成（2026-12-08：10 批准／1 否决，sync 生效）；真实遥测积累中（launchd 每小时自动采集，Mac 后端已补，148 测试绿）——闸门 4 待遥测验证闭合** |
+| 1 收尾 | 静默部署地基 | 0–1 | 采集接电、遥测 schema 补全、审计面 v0、冷启动蒸馏、指标 3 ——**机制已全部落地（2026-12-07）；先验人审已完成（2026-12-08，现 9 批准生效：rhythm.workhours 验证后按设计修正退役）；真实遥测持续积累（launchd 每小时自动采集，Mac 后端已补，149 测试绿）——闸门 4 已闭合（rhythm 被遥测验证 confirmed 后修正退役，「验证或修正」满足）** |
 | **2 ∥ 3** | **决策收敛 ∥ 呈现扩展（双轨并行）** | 0–1 → 3/4/5 | 轨 A：θ 代价比方向校验、(k) 骨架、§二.1 实验、md-repo 流水对接；轨 B：被动可见、异步提示、试探档、控制面、FeedbackSignal 扩展、（条件）会话数据 |
 | 4 | 干预与语音 | 6 | 开口、失败恢复启用、语音接入、麦克风+VAD |
 | 5 | 长期记账 | — | 挂账不排期（NEVA 全量、个体化学习、探索预算机制等） |
@@ -50,7 +50,7 @@
 - [x] 至少一条主通道接上真实触发源（任务断点或日历承诺），合成流降级为测试夹具 —— `kairos/collect/sources.py`（焦点/空闲/锁屏/日历 .ics，元数据默认）＋ `kairos/live.py` 静默 runner；合成流定位夹具（demo docstring）
 - [x] 遥测完整率达标（「记所有候选」红线执行，**全漏斗口径**），veto 候选轨迹完整 —— schema 补全（candidate_id 串联/reached_judge/null 哨兵/trigger_suppressed）＋ `kairos/audit/metrics.py`；demo 轨迹完整率 1.00（reeval 一致性已修）
 - [x] 审计面修正闭环可用：修正即时生效、复发率可观测 —— `kairos/audit/surface.py`（mark 即时落盘＋recurrence_rate＋gate_proposals 人审提案）
-- [ ] user_priors 人审接入，且至少一条先验被遥测验证或修正 —— **人审已完成**（2026-12-08：11 条审定 10 批准／1 否决（pref.discipline），sync 至 `data/user_priors.json` 生效；审阅/验证 CLI 已补：`python -m kairos.priors review|validate`）；**待遥测验证**：launchd `com.kairos.live` 每小时自动采集（`MacSystemBackend` 已补，2026-12-08）攒真实遥测，rhythm 需 ≥5 个 `context.hour` 样本，21:30 日报定时任务自动验证并记 `data/validation.log`
+- [x] user_priors 人审接入，且至少一条先验被遥测验证或修正 —— **人审已完成**（2026-12-08：11 条审定，pref.discipline 否决未入库，其余 sync 至 `data/user_priors.json` 生效；审阅/验证 CLI：`python -m kairos.priors review|validate`）；**遥测验证已闭合**：rhythm.workhours 先批准后由遥测验证（`validation.log` n=81 confirmed，100% 观测小时落在先验区间），后按设计修正退役（固定先验→数据驱动，RhythmDeviationTrigger 在线 EWMA 基线接管）——「验证或修正」满足；launchd 每小时采集＋21:30 日报任务持续（遥测积累中；rhythm 已退役，现行 9 批准先验均无数值化期望，validate 0 判定属正常）
 - [x] **指标 3 全部有消费者**（仪表盘/审计面），非装饰 —— 每日归纳指标区（完整率/剧场指数/修正率×复发率，`python -m kairos.audit`）
 
 ### 依赖/风险

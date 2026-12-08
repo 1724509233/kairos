@@ -17,7 +17,7 @@ Kairos 是旧项目 **Fairy** 的重启，是 opencode（代码/研发）与 md-
 
 ## 当前状态
 
-- 🔧 **地基期（阶段 1）**：需求文档已起草并修订（`docs/specs/2026-12-05-kairos-design.md`），开发路线已收敛（`docs/ROADMAP.md`）；阶段 1 静默部署地基机制已全部落地（2026-12-07）；**先验人审已完成**（2026-12-08：10 批准／1 否决，sync 至 `data/user_priors.json` 生效；审阅/验证 CLI 已补：`python -m kairos.priors`）；**真实遥测积累中**（launchd `com.kairos.live` 每小时自动采集；`MacSystemBackend` 已补；148 测试绿）——闸门 4 待遥测验证闭合。包结构已迁为 `kairos/` 同心包（2026-12-08：adaptive 内核＋collect/store/priors/audit＋根入口）。
+- 🔧 **地基期（阶段 1）· 收尾**：需求文档已起草并修订（`docs/specs/2026-12-05-kairos-design.md`），开发路线已收敛（`docs/ROADMAP.md`）；阶段 1 静默部署地基机制已全部落地（2026-12-07）；**先验人审已完成**（2026-12-08，现 9 批准生效：rhythm.workhours 验证后按设计修正退役；审阅/验证 CLI 已补：`python -m kairos.priors`）；**真实遥测持续积累**（launchd `com.kairos.live` 每小时自动采集；`MacSystemBackend` 已补；149 测试绿）——闸门 4 已闭合（rhythm 被遥测验证后修正退役，「验证或修正」满足）。包结构已迁为 `kairos/` 同心包（2026-12-08：adaptive 内核＋collect/store/priors/audit＋根入口）。
 - **迭代计划**：已收敛为开发路线（`docs/ROADMAP.md`，2026-12-07）；地基期策略＝静默部署（见 PRD §9）。
 - **调度机制**（统一前台如何调度 opencode/md-repo）：待单独立项调研（不一定可行），暂不承诺具体方式。
 - **技术栈**：Python（纯 stdlib，无新依赖）＋ pytest；代码在 `kairos/` 包（adaptive 内核：触发/决策/遥测/校准；collect/store/priors/audit 支撑；根入口 demo/live/calibration_demo/audit）。
