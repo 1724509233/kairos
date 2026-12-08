@@ -1,6 +1,6 @@
 # Kairos 阶段 1 · 静默部署地基 Implementation Plan
 
-> **状态：✅ 机制完成**（2026-12-07）——Task 1–7 全部落地（120/120 测试绿＋demo/live-fixture/audit-CLI 回归）；波次 1 提交 `ec6a073`，波次 2＋收尾见后续提交。**余两项为用户动作**：① 人审 `data/priors.proposed.json`（11 条 pending，红线：批准后才生效）；② `python -m src.live` 实跑攒真实遥测（先验验证闸门由此闭合）。前置条件已满足：PRD §4 语音延后／§8 迭代计划裁决／§9 地基期策略均已落笔（2026-12-07 修订）；隐私口径已定（元数据默认，内容需显式授权）。
+> **状态：✅ 机制完成**（2026-12-07）——Task 1–7 全部落地（120/120 测试绿＋demo/live-fixture/audit-CLI 回归）；波次 1 提交 `ec6a073`，波次 2＋收尾见后续提交。**收尾状态（2026-12-08 更新）**：① 先验人审 ✅ 已完成——11 条审定 10 批准／1 否决（pref.discipline），sync 至 `data/user_priors.json` 生效（`python -m kairos.priors review|sync`；种子提案文件曾因 gitignore 缺失，已重建）；② 真实遥测积累 🔧 进行中——`MacSystemBackend` 已补（osascript/ioreg 纯 stdlib，commit `0d06d40`）＋launchd `com.kairos.live` 每小时 55 分钟自动采集（`python -m kairos.live`，旧路径 `src.live` 已过时）；`validate` CLI＋21:30 日报定时任务自动验证记 `data/validation.log`（闸门 4 由此闭合，rhythm 需 ≥5 个 `context.hour` 样本）。测试 120→148（审阅 CLI 13＋Mac 后端 13＋validate 2）。前置条件已满足：PRD §4 语音延后／§8 迭代计划裁决／§9 地基期策略均已落笔（2026-12-07 修订）；隐私口径已定（元数据默认，内容需显式授权）。
 > **For agentic workers:** 按任务逐条实现，步骤用 checkbox（`- [x]`）跟踪。波次内并行、波次间串行（见「波次结构」）。
 
 **Goal:** 不说一句话，把飞轮的「记」半边做完——触发层真实化、遥测完整、审计面可用、先验入库（ROADMAP §二）。
