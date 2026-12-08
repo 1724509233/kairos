@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 隐私红线（PRD §7 数据本地化）：本页禁止一切网络请求——CSP 强制 default-src 'none'，
+     仅允许内联脚本/样式。无外部字体、无 CDN、无分析脚本、无 fetch/XHR/WebSocket。 -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Kairos 遥观测 · 本地遥测数据查看器</title>
+<style>
+/* ============================================================
+   Kairos 遥观测 ——「夜观」：深色仪器台美学
+   深墨蓝底 ＋ 琥珀「开口」强调色；等宽数字；克制的装饰。
+   ============================================================ */
+:root{
+  --bg:#0b0e14;
+  --panel:#11151e;
+  --panel2:#151b27;
+  --panel3:#1a2130;
+  --border:#212a3a;
+  --border2:#2d3850;
+  --text:#e9ecf2;
+  --text2:#aab2c4;
+  --muted:#7d8598;
+  --faint:#575f72;
+  --accent:#e8b45a;            /* 琥珀——「开口」之光 */
+  --accent-soft:rgba(232,180,90,.12);
+  /* 动作色（与 ACTION_LABELS 对齐） */
+  --c-speak:#e8b45a;           /* 开口 */
+  --c-probe:#b48ae8;           /* 试探 */
+  --c-delay:#6aa7e8;           /* 延迟 */
+  --c-downgrade:#4fc3b8;       /* 降级 */
+  --c-silence:#77809a;         /* 沉默 */
+  --c-suppress:#c96f5f;        /* 触发抑制 */
+  --c-veto:#d9705f;            /* 硬闸门否决 */
+  --c-expiry:#c98a5f;          /* 延迟过期 */
+  /* stage 色 */
+  --c-judge:#58b98d;           /* 放行 / 到达 judge */
+  /* 语义色 */
+  --good:#6fc288; --warn:#e0a458; --bad:#d9705f; --info:#6aa7e8;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{
+  font-family:var(--sans);font-size:14px;line-height:1.55;color:var(--text);
+  background:
+    radial-gradient(1100px 480px at 12% -6%, rgba(232,180,90,.055), transparent 60%),
+    radial-gradient(900px 420px at 92% -4%, rgba(106,167,232,.05), transparent 55%),
+    var(--bg);
+  min-height:100vh;
+}
+::selection{background:rgba(232,180,90,.28)}
+a{color:var(--info)}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.hidden,[hidden]{display:none!important}
+
+/* ---------- 顶栏 ---------- */
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(11,14,20,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.hd-in{max-width:1280px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none}
+.brand-name{font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.brand-name em{font-style:normal;color:var(--accent)}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.14em;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:3px;overflow-x:auto;max-width:100%}
+.tab{
+  padding:5px 13px;border-radius:6px;font-size:13px;color:var(--text2);white-space:nowrap;
+  transition:background .15s,color .15s;display:flex;align-items:center;gap:6px;
+}
+.tab:hover{color:var(--text);background:var(--panel2)}
+.tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--panel3);border-radius:8px;padding:0 6px;line-height:16px}
+.tab[aria-selected="true"] .n{color:var(--accent);background:rgba(232,180,90,.15)}
+.hd-actions{margin-left:auto;display:flex;gap:8px}
+.btn{
+  padding:6px 14px;border-radius:8px;font-size:13px;border:1px solid var(--border2);
+  background:var(--panel2);color:var(--text2);transition:all .15s;white-space:nowrap;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent-soft);border-color:rgba(232,180,90,.4);color:var(--accent)}
+.btn.primary:hover{background:rgba(232,180,90,.2)}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.btn.small{padding:3px 10px;font-size:12px}
+
+/* ---------- 数据来源条 ---------- */
+.origin-strip{max-width:1280px;margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.origin-strip .lbl{color:var(--muted);letter-spacing:.08em;flex:none}
+.ochip{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;
+  border:1px solid var(--border);background:var(--panel);color:var(--text2);white-space:nowrap;
+}
+.ochip .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.ochip.baked .dot{background:var(--info)}
+.ochip.file .dot{background:var(--good)}
+.ochip.empty{color:var(--faint);border-style:dashed}
+.ochip .cnt{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.ochip .bad{color:var(--warn);font-size:11px}
+.banner{
+  max-width:1280px;margin:0 auto 4px;padding:8px 14px;border-radius:8px;font-size:13px;
+  border:1px solid rgba(224,164,88,.35);background:rgba(224,164,88,.08);color:var(--warn);
+  display:flex;gap:8px;align-items:baseline;
+}
+.banner.err{border-color:rgba(217,112,95,.4);background:rgba(217,112,95,.08);color:var(--bad)}
+
+/* ---------- 主体 ---------- */
+main{max-width:1280px;margin:0 auto;padding:6px 20px 40px}
+.view{animation:viewIn .25s ease-out}
+@keyframes viewIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sec-title{
+  margin:22px 0 10px;
+  font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.14em;
+}
+.sec-title::before{content:"";display:inline-block;width:8px;height:8px;background:var(--accent);opacity:.75;border-radius:2px;margin-right:9px;vertical-align:middle}
+.sec-title .hint{font-weight:400;letter-spacing:0;color:var(--faint);font-size:12px;margin-left:6px}
+
+/* ---------- 面板 ---------- */
+.panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;position:relative;
+}
+.panel h3{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h3 .tt{white-space:nowrap}
+.panel h3 .sub{font-size:11px;font-weight:400;color:var(--faint)}
+.grid{display:grid;gap:12px}
+.g-stats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g-dist{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+
+/* ---------- 统计卡 ---------- */
+.stat{padding:14px 16px;overflow:hidden}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.stat .v{font-family:var(--mono);font-size:30px;font-weight:600;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:14px;color:var(--muted);font-weight:400}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.stat .s .hl{color:var(--text2)}
+.stat.accent .v{color:var(--accent)}
+.stat::after{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,180,90,.25),transparent);opacity:0;transition:opacity .2s}
+.stat:hover::after{opacity:1}
+
+/* ---------- 指标条（对齐 audit/surface.py 每日归纳口径） ---------- */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.metric{background:var(--panel);padding:12px 16px}
+.metric .k{font-size:12px;color:var(--muted)}
+.metric .v{font-family:var(--mono);font-size:22px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums}
+.metric .v.dim{color:var(--faint)}
+.metric .s{font-size:11px;color:var(--faint);margin-top:1px}
+
+/* ---------- 分布条 ---------- */
+.dist-row{display:grid;grid-template-columns:110px 1fr 84px;gap:10px;align-items:center;padding:5px 0}
+.dist-row .name{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:7px;min-width:0}
+.dist-row .name .sw{width:9px;height:9px;border-radius:3px;flex:none}
+.dist-row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dist-track{height:10px;background:var(--panel3);border-radius:5px;overflow:hidden}
+.dist-fill{height:100%;border-radius:5px;width:0;transition:width .5s cubic-bezier(.22,.8,.3,1)}
+.dist-row .num{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dist-row .num b{color:var(--text);font-weight:600}
+.lit .dist-fill{width:var(--w)}
+.stage-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--panel3);margin:6px 0 10px}
+.stage-bar i{display:block;height:100%;transition:width .5s cubic-bezier(.22,.8,.3,1);width:0}
+.lit .stage-bar i{width:var(--w)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend b{font-family:var(--mono);color:var(--text2);font-weight:600}
+.legend .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+
+/* ---------- 空状态 ---------- */
+.empty{
+  text-align:center;padding:52px 20px;color:var(--muted);
+  border:1px dashed var(--border2);border-radius:var(--r);background:rgba(17,21,30,.5);
+}
+.empty .glyph{font-size:30px;color:var(--faint);margin-bottom:10px;font-family:var(--mono)}
+.empty h2{font-size:16px;color:var(--text2);font-weight:600;margin-bottom:6px}
+.empty p{font-size:13px;max-width:520px;margin:0 auto 4px}
+.empty .acts{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.empty.small{padding:26px 16px}
+.empty.small .glyph{font-size:20px;margin-bottom:6px}
+</style><style>
+/* ---------- 时间线 ---------- */
+.chart-wrap{overflow-x:auto;padding-bottom:4px}
+.chart-cols{display:flex;align-items:flex-end;gap:3px;min-width:100%}
+.tcol{flex:1 1 0;min-width:26px;display:flex;flex-direction:column;gap:5px;cursor:pointer;border-radius:6px;padding:4px 2px 2px;transition:background .15s}
+.tcol:hover{background:var(--panel2)}
+.tcol .stack{display:flex;flex-direction:column;justify-content:flex-end;height:150px;gap:2px}
+.tcol .seg{display:block;width:100%;border-radius:3px 3px 0 0;min-height:0;height:0;transition:height .45s cubic-bezier(.22,.8,.3,1)}
+.lit .tcol .seg{height:var(--h)}
+.tcol .seg.judge{background:linear-gradient(180deg,#6cc99b,var(--c-judge))}
+.tcol .seg.sup{background:linear-gradient(180deg,#d07f6e,var(--c-suppress));border-radius:3px 3px 0 0}
+.tcol.zero .stack::after{content:"";display:block;height:2px;background:var(--border2);border-radius:1px}
+.tcol .lab{font-size:10px;color:var(--faint);text-align:center;font-family:var(--mono);white-space:nowrap;overflow:hidden;line-height:1.3}
+.chart-x{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);font-family:var(--mono);margin-top:6px;padding:0 2px}
+.tl-sum{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.tl-sum b{font-family:var(--mono);color:var(--text2);font-weight:600}
+
+/* 24h 直方图 */
+.hod{position:relative}
+.hod-band{position:absolute;top:0;bottom:22px;background:rgba(232,180,90,.07);border-left:1px solid rgba(232,180,90,.3);border-right:1px solid rgba(232,180,90,.3);pointer-events:none}
+.hod-band .bt{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(232,180,90,.75);white-space:nowrap;font-family:var(--mono)}
+.hod-cols{display:flex;align-items:flex-end;gap:2px}
+.hod-col{flex:1;display:flex;flex-direction:column;gap:4px;cursor:default;border-radius:4px;padding:3px 1px 1px;transition:background .15s}
+.hod-col:hover{background:var(--panel2)}
+.hod-col .stack{height:90px;display:flex;flex-direction:column;justify-content:flex-end}
+.hod-col .seg{width:100%;border-radius:2px;height:0;transition:height .45s cubic-bezier(.22,.8,.3,1)}
+.lit .hod-col .seg{height:var(--h)}
+.hod-col .seg.judge{background:var(--c-judge)}
+.hod-col .seg.sup{background:var(--c-suppress)}
+.hod-col .lab{font-size:9px;color:var(--faint);text-align:center;font-family:var(--mono)}
+
+/* ---------- 漏斗 ---------- */
+.fn{font-size:13px}
+.fn-node{position:relative}
+.fn-kids{margin-left:9px;border-left:1px solid var(--border2);padding-left:16px}
+.fn-row{display:flex;align-items:baseline;gap:10px;padding:7px 0 3px;flex-wrap:wrap}
+.fn-dot{width:9px;height:9px;border-radius:3px;flex:none;align-self:center}
+.fn-name{font-weight:600;color:var(--text);white-space:nowrap}
+.fn-note{font-size:12px;color:var(--muted)}
+.fn-count{margin-left:auto;font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.fn-pct{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:44px;text-align:right}
+.fn-track{height:8px;background:var(--panel3);border-radius:4px;overflow:hidden;margin:2px 0 4px}
+.fn-fill{display:block;height:100%;width:0;border-radius:4px;transition:width .55s cubic-bezier(.22,.8,.3,1)}
+.lit .fn-fill{width:var(--w)}
+.fn-node.zero{opacity:.5}
+.fn-node.zero .fn-count{color:var(--faint)}
+.fn-foot{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.fn-foot b{font-family:var(--mono);color:var(--text2);font-weight:600}
+
+/* ---------- 徽章 ---------- */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:20px;
+  font-size:11px;line-height:18px;border:1px solid var(--border2);color:var(--text2);
+  background:var(--panel2);white-space:nowrap;
+}
+.badge .sw{width:7px;height:7px;border-radius:50%;flex:none}
+.badge.act{font-weight:600}
+.badge.good{color:var(--good);border-color:rgba(111,194,136,.35);background:rgba(111,194,136,.08)}
+.badge.warn{color:var(--warn);border-color:rgba(224,164,88,.35);background:rgba(224,164,88,.08)}
+.badge.bad{color:var(--bad);border-color:rgba(217,112,95,.35);background:rgba(217,112,95,.08)}
+.badge.info{color:var(--info);border-color:rgba(106,167,232,.35);background:rgba(106,167,232,.08)}
+.badge.dim{color:var(--muted)}
+
+/* ---------- 详情列表 ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters input,.filters select{
+  background:var(--panel);border:1px solid var(--border2);color:var(--text);
+  border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit;max-width:220px;
+}
+.filters input{min-width:200px;flex:1}
+.filters input::placeholder{color:var(--faint)}
+.filters select{cursor:pointer}
+.filters .cnt{font-size:12px;color:var(--muted);font-family:var(--mono);margin-left:auto}
+.fchip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border:1px solid rgba(232,180,90,.4);color:var(--accent);border-radius:20px;padding:2px 10px;font-size:12px}
+.fchip button{color:var(--accent);font-size:14px;line-height:1;padding:0 0 0 2px}
+
+.rec-list{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.rec-head,.rec{display:grid;grid-template-columns:118px 118px 86px 64px 56px 1fr 108px;gap:10px;align-items:center;padding:8px 14px}
+.rec-head{font-size:11px;color:var(--faint);letter-spacing:.08em;background:var(--panel2);border-bottom:1px solid var(--border)}
+.rec{border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;font-size:13px}
+.rec:last-child{border-bottom:none}
+.rec:hover{background:var(--panel2)}
+.rec.open{background:var(--panel2)}
+.rec .c-time{font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap}
+.rec .c-src{font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .c-score,.rec .c-conf{font-family:var(--mono);font-size:12px;color:var(--text2);text-align:right}
+.rec .c-reason{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .c-cid{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right}
+.rec.expanded{background:var(--panel3)}
+
+/* 展开详情 */
+.rec-detail{border-bottom:1px solid var(--border);background:var(--panel2);padding:16px;animation:viewIn .2s ease-out}
+.rd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rd-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.rd-box .t{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.rd-box .t::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.6}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px;border-bottom:1px dashed rgba(33,42,58,.6)}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--muted);flex:none}
+.kv .v{color:var(--text2);text-align:right;min-width:0;overflow-wrap:anywhere}
+.kv .v.mono{font-family:var(--mono);font-size:12px}
+.big-action{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.big-action .word{font-size:21px;font-weight:700}
+.reason-text{font-size:13px;color:var(--text2);background:var(--panel3);border-radius:6px;padding:8px 10px;margin-top:8px;overflow-wrap:anywhere}
+.imp-row{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:center;padding:3px 0;font-size:12px}
+.imp-row .k{color:var(--muted)}
+.imp-track{height:7px;background:var(--panel3);border-radius:4px;overflow:hidden}
+.imp-fill{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#8a6d3b,var(--accent));transition:width .5s cubic-bezier(.22,.8,.3,1)}
+.lit .imp-fill{width:var(--w)}
+.imp-row .n{font-family:var(--mono);font-size:11px;color:var(--text2);text-align:right}
+.cf-note{font-size:11px;color:var(--faint);margin-top:8px;overflow-wrap:anywhere}
+.chain{margin-top:12px}
+.chain-step{display:grid;grid-template-columns:118px 16px 1fr;gap:10px;align-items:start;padding:5px 0;font-size:12px}
+.chain-step .ct{font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.chain-step .cl{position:relative;display:flex;justify-content:center}
+.chain-step .cl::before{content:"";position:absolute;top:14px;bottom:-10px;width:1px;background:var(--border2)}
+.chain-step:last-child .cl::before{display:none}
+.chain-step .cl i{width:9px;height:9px;border-radius:50%;margin-top:4px;border:2px solid var(--panel2);flex:none}
+.chain-step .cb{color:var(--text2);min-width:0}
+.chain-step .cb .why{color:var(--muted);overflow-wrap:anywhere}
+.chain-step.cur .cb{color:var(--text);font-weight:600}
+
+/* 分页 */
+.pager{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.pager button{padding:4px 12px;border:1px solid var(--border2);border-radius:7px;color:var(--text2);font-size:13px;background:var(--panel)}
+.pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .pg{font-family:var(--mono);font-size:12px}
+.pager select{background:var(--panel);border:1px solid var(--border2);color:var(--text2);border-radius:7px;padding:3px 6px;font-size:12px}
+
+/* ---------- 先验 ---------- */
+.pr-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.pr-card{padding:13px 16px;margin-bottom:10px}
+.pr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pr-key{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent)}
+.pr-val{font-size:13px;color:var(--text2);margin-top:7px;overflow-wrap:anywhere}
+.pr-val pre{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--panel3);padding:8px 10px;border-radius:6px;overflow-x:auto;margin-top:4px;white-space:pre-wrap}
+.pr-gap{color:var(--warn);font-size:13px}
+.pr-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--faint)}
+.pr-foot .meta{font-family:var(--mono)}
+.fresh{display:flex;align-items:center;gap:7px}
+.fresh .track{width:90px;height:6px;background:var(--panel3);border-radius:3px;overflow:hidden}
+.fresh .fill{height:100%;width:0;border-radius:3px;transition:width .5s ease}
+.lit .fresh .fill{width:var(--w)}
+.fresh .pct{font-family:var(--mono);color:var(--muted)}
+.pr-table{width:100%;border-collapse:collapse;font-size:13px}
+.pr-table th{font-size:11px;color:var(--faint);text-align:left;font-weight:500;letter-spacing:.06em;padding:6px 10px;border-bottom:1px solid var(--border)}
+.pr-table td{padding:7px 10px;border-bottom:1px solid rgba(33,42,58,.55);color:var(--text2);vertical-align:top}
+.pr-table tr:last-child td{border-bottom:none}
+.pr-table .k{font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap}
+.run-card{margin-bottom:10px}
+.run-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.run-date{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text)}
+.hits{margin-top:6px}
+.hit-row{display:grid;grid-template-columns:1fr 96px;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(33,42,58,.6);font-size:13px;align-items:baseline}
+.hit-row:last-child{border-bottom:none}
+.hit-row .hk{font-family:var(--mono);font-size:12px;color:var(--text2)}
+.hit-row .hn{font-size:12px;color:var(--muted);grid-column:1/-1;margin-top:-2px}
+details.srcs{margin-top:12px;font-size:12px;color:var(--muted)}
+details.srcs summary{cursor:pointer;color:var(--muted)}
+details.srcs ul{margin:8px 0 0 18px}
+details.srcs li{font-family:var(--mono);font-size:11px;padding:2px 0;overflow-wrap:anywhere}
+
+/* ---------- 加载弹窗 ---------- */
+.modal-back{position:fixed;inset:0;background:rgba(5,7,11,.72);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px 16px;overflow-y:auto}
+.modal{background:var(--panel);border:1px solid var(--border2);border-radius:14px;max-width:860px;width:100%;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.5);animation:viewIn .2s ease-out}
+.modal h2{font-size:16px;margin-bottom:4px}
+.modal .sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.zone-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.zone{border:1px dashed var(--border2);border-radius:10px;padding:13px 14px;background:var(--panel2);transition:border-color .15s,background .15s;cursor:pointer;text-align:left;width:100%}
+.zone:hover,.zone.over{border-color:var(--accent);background:var(--accent-soft)}
+.zone .zn{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.zone .zf{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px}
+.zone .zs{display:block;font-size:12px;color:var(--faint);margin-top:6px}
+.zone .zs.ok{color:var(--good)}
+.modal-foot{display:flex;gap:10px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap}
+.dnd-veil{position:fixed;inset:0;z-index:90;background:rgba(11,14,20,.8);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.dnd-veil .inner{border:2px dashed var(--accent);border-radius:16px;padding:36px 60px;font-size:16px;color:var(--accent);background:rgba(232,180,90,.06);text-align:center}
+.dnd-veil .inner small{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+
+/* ---------- toast / 页脚 ---------- */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(8px);z-index:200;background:var(--panel3);border:1px solid var(--border2);color:var(--text);padding:9px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:86vw;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.warn{border-color:rgba(224,164,88,.5);color:var(--warn)}
+#toast.err{border-color:rgba(217,112,95,.5);color:var(--bad)}
+footer{max-width:1280px;margin:0 auto;padding:18px 20px 34px;font-size:11px;color:var(--faint);line-height:1.8;border-top:1px solid var(--border)}
+footer b{color:var(--muted);font-weight:500}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){
+  .rec-head{display:none}
+  .rec{grid-template-columns:1fr auto;grid-template-areas:"time score" "src action" "reason reason" "cid cid";row-gap:3px}
+  .rec .c-time{grid-area:time}.rec .c-src{grid-area:src}.rec .c-score{grid-area:score;text-align:right}
+  .rec .c-conf,.rec .c-reason{grid-area:reason}.rec .c-cid{grid-area:cid;text-align:left}
+  .hd-in{padding:10px 14px}
+  main{padding:6px 14px 30px}
+}
+@media (max-width:640px){
+  .brand-sub{display:none}
+  .hd-actions{margin-left:0;width:100%}
+  .tabs{width:100%}
+  .stat .v{font-size:24px}
+  .fn-count{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head><body>
+
+<header>
+  <div class="hd-in">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <path d="M1 13 h5 l2.5 -7 3 10 2.5 -6.5 L16 13 h5" stroke="#e8b45a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="11" cy="4.2" r="1.7" fill="#e8b45a" opacity=".9"/>
+      </svg>
+      <div>
+        <div class="brand-name">Kairos <em>遥观测</em></div>
+        <div class="brand-sub">本地遥测查看器 · 无网络请求</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="视图" id="tabs">
+      <button class="tab" role="tab" data-view="overview" aria-selected="true">概览</button>
+      <button class="tab" role="tab" data-view="timeline" aria-selected="false">时间线</button>
+      <button class="tab" role="tab" data-view="funnel" aria-selected="false">漏斗</button>
+      <button class="tab" role="tab" data-view="detail" aria-selected="false">详情<span class="n" id="tabNDetail" hidden></span></button>
+      <button class="tab" role="tab" data-view="priors" aria-selected="false">先验<span class="n" id="tabNPriors" hidden></span></button>
+    </nav>
+    <div class="hd-actions">
+      <button class="btn primary" id="btnLoad">加载数据</button>
+    </div>
+  </div>
+</header>
+
+<div class="origin-strip" id="originStrip" aria-live="polite"></div>
+<div id="banners"></div>
+
+<main>
+  <section class="view" id="v-overview" role="tabpanel" aria-label="概览"></section>
+  <section class="view" id="v-timeline" role="tabpanel" aria-label="时间线" hidden></section>
+  <section class="view" id="v-funnel" role="tabpanel" aria-label="漏斗" hidden></section>
+  <section class="view" id="v-detail" role="tabpanel" aria-label="候选详情" hidden></section>
+  <section class="view" id="v-priors" role="tabpanel" aria-label="先验验证" hidden></section>
+</main>
+
+<footer>
+  <b>Kairos 遥观测</b> · 只读查看器，纯本地运行：本页无任何网络请求（CSP 强制 default-src 'none'），数据不上传、不外发。<br>
+  口径与 <span class="mono">kairos/audit</span> 每日归纳对齐：完整率 / veto 轨迹 / 被压 / 修正率×复发率；动作与来源标签同 <span class="mono">models.py</span>。
+  时间线与分布为<b>聚合渲染</b>（按小时/天分桶，非逐条绘制）；详情列表<b>分页</b>（默认 50 条/页），万级记录不卡顿。<br>
+  内嵌快照生成：<span class="mono">python viz/bake.py</span>（读 data/ → 注入 baked-data 钩子 → 输出 telemetry.baked.html，只读数据目录）。
+</footer>
+
+<!-- 加载数据弹窗 -->
+<div class="modal-back" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="加载数据">
+    <h2>加载数据</h2>
+    <div class="sub">按数据集分别加载（拖拽或点击选择）。文件只在本地解析，本页不发起任何网络请求。文件名用于自动识别数据集。</div>
+    <div class="zone-grid" id="zoneGrid"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btnPickMany">一次选择多个文件…</button>
+      <button class="btn ghost" id="btnRestore">恢复内嵌快照</button>
+      <button class="btn ghost" id="btnClear">清空全部</button>
+      <button class="btn primary" id="btnClose">完成</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileOne" hidden>
+<input type="file" id="fileMany" hidden multiple accept=".json,.jsonl,.log,.txt">
+
+<!-- 全页拖拽遮罩 -->
+<div class="dnd-veil" id="dndVeil" hidden>
+  <div class="inner">松开以加载数据文件<small>按文件名自动识别：telemetry / events / user_priors / priors.proposed / validation / corrections</small></div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<!-- ============================================================
+     内嵌数据钩子（baked-data）
+     schema：{"telemetry":[...],"events":[...],"priors":[...],
+              "validation":[...],            ← 四个必需键，缺失当空
+              "proposed":[...],"corrections":[...],
+              "baked_at":"ISO","priorsMeta":{"built_from":[...]}}
+              ← 可选扩展键
+     生成：python viz/bake.py（把 data/ 当前数据烤进来）
+     ============================================================ -->
+<script type="application/json" id="baked-data">{}</script>
+
+<script>"use strict";
+/* ============================================================
+   Kairos 遥观测 · 应用脚本（vanilla JS，零依赖，零网络）
+   结构：常量 → 工具 → 状态 → 解析/加载 → 派生聚合 → 五视图渲染 → 初始化
+   ============================================================ */
+
+/* ---------- 常量（与 kairos 源码对齐，勿自造词） ---------- */
+// models.py ACTION_LABELS + recorder.py record_suppressed
+const ACTION_META = {
+  speak:               { label: "开口",     color: "var(--c-speak)" },
+  probe:               { label: "试探",     color: "var(--c-probe)" },
+  delay:               { label: "延迟",     color: "var(--c-delay)" },
+  downgrade:           { label: "降级",     color: "var(--c-downgrade)" },
+  silence:             { label: "沉默",     color: "var(--c-silence)" },
+  trigger_suppressed:  { label: "触发抑制", color: "var(--c-suppress)" },
+};
+const ACTION_ORDER = ["speak", "probe", "delay", "downgrade", "silence", "trigger_suppressed"];
+// models.py SOURCE_LABELS
+const SOURCE_LABELS = {
+  explicit_intent: "显式意图",
+  schedule_breakpoint: "日程/任务断点",
+  rhythm_deviation: "节律偏离",
+  emotion_baseline: "情绪基线偏离",
+  incoming_signal: "待响应信号",
+  ambient_signal: "环境信号",
+};
+// engine.py：形态化过期窗口（分钟）
+const TIMEFORM_META = {
+  hard_deadline:     { label: "硬窗口",   expiry: 30 },
+  response_expected: { label: "期望回复", expiry: 120 },
+  soft_timely:       { label: "软时效",   expiry: 45 },
+  precise_moment:    { label: "精确卡点", expiry: 15 },
+};
+// gates.py name + engine.py "expiry"
+const GATE_LABELS = { quiet_hours: "安静时段", frequency_budget: "频率预算", expiry: "延迟过期" };
+// priors/store.py 四层与 kind；validate.py verdict（注意：代码真值 insufficient_data）
+const LAYER_LABELS = { identity: "身份", world: "世界", pulse: "脉搏", journey: "旅程" };
+const KIND_LABELS = { domain_map: "生活域地图", param_hint: "参数提示", rhythm: "节律", fact: "事实", constraint: "约束" };
+const REVIEW_META = { approved: { label: "批准", cls: "good" }, pending: { label: "待审", cls: "warn" }, rejected: { label: "否决", cls: "bad" } };
+const VERDICT_META = {
+  confirmed: { label: "支持", cls: "good" },
+  conflict: { label: "冲突", cls: "bad" },
+  insufficient_data: { label: "数据未决", cls: "dim" },
+  insufficient: { label: "数据未决", cls: "dim" },   // 兼容旧写法
+};
+// surface.py 分诊阈值（仅用于详情行提示，不做完整分诊——必看/抽查归审计 CLI）
+const TIER_THRESHOLDS = [0.55, 0.35, 0.12];
+const DATASETS = [
+  { key: "telemetry",   name: "遥测记录",   file: "telemetry.jsonl",       hint: "kairos/adaptive/telemetry/recorder.py 产出" },
+  { key: "events",      name: "触发事件",   file: "events.jsonl",          hint: "触发放行的原始事件（emitted 口径来源）" },
+  { key: "priors",      name: "生效先验",   file: "user_priors.json",      hint: "人审 approved 后 sync 的生效库" },
+  { key: "proposed",    name: "提案先验",   file: "priors.proposed.json",  hint: "蒸馏提案库（含 pending/rejected）" },
+  { key: "validation",  name: "验证日志",   file: "validation.log",        hint: "python -m kairos.priors validate --log 产出" },
+  { key: "corrections", name: "审计修正",   file: "corrections.jsonl",     hint: "AuditSurface.mark 产出（可能不存在）" },
+];
+const PAGE_SIZES = [50, 100, 200];
+
+/* ---------- 工具 ---------- */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+const isNum = x => typeof x === "number" && isFinite(x);
+const fmt2 = x => isNum(x) ? (Math.round(x * 100) / 100).toFixed(2) : "—";
+const fmt3 = x => isNum(x) ? x.toFixed(3) : "—";
+const fmtInt = x => isNum(x) ? Math.round(x).toLocaleString("zh-CN") : "—";
+const fmtPct = x => isNum(x) ? Math.round(x * 100) + "%" : "—";
+const pad2 = n => String(n).padStart(2, "0");
+// 时间戳解析：容忍微秒位；非法 → null（不抛）
+function tsDate(ts) {
+  if (typeof ts !== "string" || !ts) return null;
+  let s = ts.trim().replace(/(\.\d{3})\d+/, "$1");
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtTime(ts) {
+  const d = tsDate(ts);
+  if (!d) return String(ts == null ? "" : ts).slice(0, 16) || "—";
+  return pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function fmtFull(ts) {
+  const d = tsDate(ts);
+  if (!d) return String(ts == null ? "" : ts) || "—";
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " +
+    pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function fmtD(d) { // Date 对象 → MM-DD HH:MM
+  if (!d || isNaN(d.getTime())) return "—";
+  return pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function fmtAgo(ts) {
+  const d = tsDate(ts);
+  if (!d) return "";
+  const m = Math.round((Date.now() - d.getTime()) / 60000);
+  if (m < 1) return "刚刚";
+  if (m < 60) return m + " 分钟前";
+  const h = Math.round(m / 60);
+  if (h < 48) return h + " 小时前";
+  return Math.round(h / 24) + " 天前";
+}
+let toastTimer = null;
+function toast(msg, type) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = "show" + (type ? " " + type : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 3600);
+}
+// 渲染后统一触发条形动画（一次有节制的入场动效）
+function lightUp(root) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $$(".lit-pending", root).forEach(el => el.classList.add("lit"));
+  }));
+}
+/* ---------- 状态 ---------- */
+const S = {
+  ds: {},          // key → { rows, origin:{kind,label,count,bad,at} | null }
+  view: "overview",
+  detail: { q: "", stage: "all", action: "all", source: "all", bucket: null, page: 1, pageSize: 50, expanded: null },
+  D: null,         // 派生聚合（derive() 缓存）
+};
+DATASETS.forEach(d => { S.ds[d.key] = { rows: [], origin: null }; });
+
+/* ---------- 解析 ---------- */
+// JSONL：坏行跳过并计数（与 surface.py _read_jsonl 同口径——审计面不因脏数据崩溃）
+function parseJsonl(text) {
+  const rows = [];
+  let bad = 0;
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) continue;
+    try {
+      const d = JSON.parse(t);
+      if (d && typeof d === "object" && !Array.isArray(d)) rows.push(d);
+      else bad++;
+    } catch (e) { bad++; }
+  }
+  return { rows, bad };
+}
+// 先验 JSON：{entries:[...]} 或裸数组
+function parsePriorsJson(text) {
+  const raw = JSON.parse(text); // 解析失败由调用方捕获
+  if (Array.isArray(raw)) return { rows: raw.filter(e => e && typeof e === "object"), bad: 0, builtFrom: null };
+  if (raw && typeof raw === "object" && Array.isArray(raw.entries)) {
+    return { rows: raw.entries.filter(e => e && typeof e === "object"), bad: 0, builtFrom: raw.built_from || null };
+  }
+  throw new Error("缺 entries 键");
+}
+
+/* ---------- 数据装载 ---------- */
+function setDataset(key, rows, origin) {
+  S.ds[key].rows = rows;
+  S.ds[key].origin = origin;
+}
+function nowHMS() {
+  const d = new Date();
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+// 内嵌快照钩子：有则用、无则走文件选择；解析失败 → 警告横幅，不白屏
+function loadBaked() {
+  const el = document.getElementById("baked-data");
+  if (!el) return false;
+  const raw = (el.textContent || "").trim();
+  if (!raw) return false;
+  let obj;
+  try { obj = JSON.parse(raw); }
+  catch (e) {
+    showBanner("err", "内嵌快照解析失败（" + esc(e.message) + "）——请走文件加载，或重新运行 python viz/bake.py。");
+    return false;
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    showBanner("err", "内嵌快照结构不符（应为对象）——按无数据处理。");
+    return false;
+  }
+  const KEYS = ["telemetry", "events", "priors", "proposed", "validation", "corrections"];
+  const hasAny = KEYS.some(k => Array.isArray(obj[k]));
+  if (!hasAny) return false; // 空 {} → 视为无快照（干净模板即此态）
+  const at = typeof obj.baked_at === "string" ? obj.baked_at : "";
+  const bc = (obj.badCounts && typeof obj.badCounts === "object") ? obj.badCounts : {};
+  for (const k of KEYS) {
+    let rows = Array.isArray(obj[k]) ? obj[k] : [];
+    if (k === "priors" && !Array.isArray(obj[k]) && obj[k] && Array.isArray(obj[k].entries)) rows = obj[k].entries;
+    rows = rows.filter(r => r && typeof r === "object");
+    setDataset(k, rows, { kind: "baked", label: "内嵌快照", count: rows.length, bad: bc[k] || 0, at });
+  }
+  if (obj.priorsMeta && Array.isArray(obj.priorsMeta.built_from)) S.builtFrom = obj.priorsMeta.built_from;
+  return true;
+}
+// 用户文件：按数据集 ingest（坏行计数、来源留痕）
+function ingestFile(key, text, name) {
+  try {
+    if (key === "priors" || key === "proposed") {
+      const r = parsePriorsJson(text);
+      setDataset(key, r.rows, { kind: "file", label: name, count: r.rows.length, bad: 0, at: nowHMS() });
+      if (key === "priors" && r.builtFrom) S.builtFrom = r.builtFrom;
+      toast("已加载 " + dsName(key) + "：" + r.rows.length + " 条（" + name + "）");
+    } else {
+      const r = parseJsonl(text);
+      setDataset(key, r.rows, { kind: "file", label: name, count: r.rows.length, bad: r.bad, at: nowHMS() });
+      toast("已加载 " + dsName(key) + "：" + r.rows.length + " 条" + (r.bad ? "，坏行 " + r.bad + " 已跳过" : "") + "（" + name + "）", r.bad ? "warn" : "");
+    }
+    afterDataChange();
+  } catch (e) {
+    toast("解析失败：" + name + " —— " + e.message, "err");
+  }
+}
+function dsName(key) { const d = DATASETS.find(x => x.key === key); return d ? d.name : key; }
+function dsFile(key) { const d = DATASETS.find(x => x.key === key); return d ? d.file : key; }
+// 文件名 → 数据集（注意 proposed 先于 priors 匹配）
+function classifyFile(name) {
+  const b = String(name || "").toLowerCase();
+  if (/^telemetry/.test(b) && /\.jsonl?/.test(b)) return "telemetry";
+  if (/^events/.test(b) && /\.jsonl?/.test(b)) return "events";
+  if (/priors\.proposed/.test(b)) return "proposed";
+  if (/user_priors/.test(b)) return "priors";
+  if (/^validation/.test(b) && /\.(log|jsonl?|txt)/.test(b)) return "validation";
+  if (/^corrections/.test(b) && /\.jsonl?/.test(b)) return "corrections";
+  return null;
+}
+function handleFiles(fileList) {
+  let n = 0;
+  const unknown = [];
+  for (const f of Array.from(fileList || [])) {
+    const key = classifyFile(f.name);
+    if (!key) { unknown.push(f.name); continue; }
+    const reader = new FileReader();
+    reader.onload = () => ingestFile(key, reader.result, f.name);
+    reader.onerror = () => toast("读取失败：" + f.name, "err");
+    reader.readAsText(f);
+    n++;
+  }
+  if (unknown.length) toast("无法识别文件名：" + unknown.join("、") + "（应形如 telemetry.jsonl / user_priors.json …）", "warn");
+  return n;
+}
+function clearAll() {
+  DATASETS.forEach(d => setDataset(d.key, [], null));
+  S.builtFrom = null;
+  afterDataChange();
+  toast("已清空——回到空数据状态");
+}
+function restoreBaked() {
+  const ok = loadBaked();
+  if (!ok) toast("没有可用的内嵌快照（请用 viz/bake.py 生成，或手动加载文件）", "warn");
+  else { afterDataChange(); toast("已恢复内嵌快照"); }
+}
+function afterDataChange() {
+  S.detail.page = 1;
+  S.detail.expanded = null;
+  renderAll();
+}
+let bannerSeq = 0;
+function showBanner(type, html) {
+  const el = document.createElement("div");
+  el.className = "banner" + (type === "err" ? " err" : "");
+  el.dataset.bid = String(++bannerSeq);
+  el.innerHTML = "<span>" + (type === "err" ? "✕" : "⚠") + "</span><div style='flex:1'>" + html + "</div><button class='btn ghost small' onclick='this.parentNode.remove()'>关闭</button>";
+  $("#banners").appendChild(el);
+}
+function renderBanners() {
+  $("#banners").innerHTML = "";
+  const bads = DATASETS.filter(d => S.ds[d.key].origin && S.ds[d.key].origin.bad > 0);
+  if (bads.length) {
+    showBanner("", "坏行已跳过（与审计面同口径，不因脏数据中断）：" +
+      bads.map(d => "<b>" + esc(dsName(d.key)) + " " + S.ds[d.key].origin.bad + " 行</b>").join(" · ") + "。来源文件：" + bads.map(d => esc(S.ds[d.key].origin.label)).join("、"));
+  }
+}
+
+/* ---------- 派生聚合（单遍；万级记录友好） ---------- */
+function derive() {
+  const recs = S.ds.telemetry.rows;
+  const events = S.ds.events.rows;
+  // 时间解析 + 排序（非法时间戳排最后，不参与聚合）
+  const withTs = recs.map((r, i) => ({ r, i, t: tsDate(r.timestamp) }));
+  withTs.sort((a, b) => {
+    if (!a.t && !b.t) return a.i - b.i;
+    if (!a.t) return 1;
+    if (!b.t) return -1;
+    return a.t - b.t || a.i - b.i;
+  });
+  const sorted = withTs.map(x => x.r);
+  const valid = withTs.filter(x => x.t).map(x => x.r);
+  const badTs = recs.length - valid.length;
+
+  const stageOf = r => r.stage === "trigger_suppressed" ? "trigger_suppressed" : "judge";
+  let nJudge = 0, nSuppressed = 0, reachedJudge = 0;
+  const byAction = {}, bySource = {}, vetoedBy = {};
+  for (const r of recs) {
+    const st = stageOf(r);
+    if (st === "judge") nJudge++; else nSuppressed++;
+    const a = ACTION_META[r.action] ? r.action : (r.action || "unknown");
+    byAction[a] = (byAction[a] || 0) + 1;
+    const src = r.source || "unknown";
+    bySource[src] = (bySource[src] || 0) + 1;
+    if (r.vetoed_by) vetoedBy[r.vetoed_by] = (vetoedBy[r.vetoed_by] || 0) + 1;
+    if (r.reached_judge === true) reachedJudge++;
+  }
+  // 候选轨迹：candidate_id → 记录（按时间）
+  const byCand = new Map();
+  for (const r of sorted) {
+    const cid = r.candidate_id;
+    if (!cid) continue;
+    if (!byCand.has(cid)) byCand.set(cid, []);
+    byCand.get(cid).push(r);
+  }
+  const judgeIds = new Set(recs.filter(r => stageOf(r) === "judge" && r.candidate_id).map(r => r.candidate_id));
+  // 完整率（metrics.completeness_rate）：emitted=触发层产出(放行+拦截)，recorded=judge 唯一候选+抑制行
+  const emitted = events.length + nSuppressed;
+  const recorded = judgeIds.size + nSuppressed;
+  const completeness = emitted > 0 ? recorded / emitted : null;
+  // veto 轨迹（metrics.veto_trajectory）：delay+reached_judge 须有后续 reeval/expiry
+  let vtComplete = 0; const vtBroken = []; let vtOpen = 0;
+  for (const r of sorted) {
+    if (r.action !== "delay" || r.reached_judge !== true) continue;
+    const seq = byCand.get(r.candidate_id) || [];
+    const pos = seq.indexOf(r);
+    const later = seq.slice(pos + 1);
+    if (later.some(s => s.reeval === true || s.vetoed_by === "expiry")) vtComplete++;
+    else if (!later.length) vtOpen++;
+    else vtBroken.push(r.candidate_id);
+  }
+  const vtDenom = vtComplete + vtBroken.length;
+  const vetoTrajRate = vtDenom === 0 ? 1.0 : vtComplete / vtDenom;
+  // 重评/过期
+  let nReeval = 0, nExpiry = 0;
+  for (const r of recs) {
+    if (r.reeval === true) { if (r.vetoed_by === "expiry") nExpiry++; else nReeval++; }
+  }
+  // 修正率×复发率（metrics.py；corrections 缺失 → None → 「—」）
+  const corr = S.ds.corrections.rows;
+  const reviewedIds = new Set(corr.map(c => c.candidate_id).filter(Boolean));
+  const correctionRate = reviewedIds.size > 0 ? corr.length / reviewedIds.size : null;
+  let recurrenceRate = null;
+  if (corr.length) {
+    const sigByCid = new Map();
+    for (const r of recs) if (r.candidate_id && r.source != null) sigByCid.set(r.candidate_id, r.source + "|" + (r.source_label || r.source));
+    let recurring = 0;
+    for (const c of corr) {
+      let sig = (typeof c.source === "string" && typeof c.label === "string") ? c.source + "|" + c.label : sigByCid.get(c.candidate_id);
+      if (!sig) continue;
+      const t0 = tsDate(c.ts);
+      if (!t0) continue;
+      const horizon = t0.getTime() + 7 * 864e5;
+      if (recs.some(r => {
+        const rs = r.source != null ? r.source + "|" + (r.source_label || r.source) : null;
+        const t = tsDate(r.timestamp);
+        return rs === sig && t && t > t0 && t <= new Date(horizon);
+      })) recurring++;
+    }
+    recurrenceRate = recurring / corr.length;
+  }
+  const composite = (correctionRate != null && recurrenceRate != null) ? correctionRate * recurrenceRate : null;
+  // 时间范围
+  let tMin = null, tMax = null;
+  for (const r of valid) {
+    const t = tsDate(r.timestamp);
+    if (!tMin || t < tMin) tMin = t;
+    if (!tMax || t > tMax) tMax = t;
+  }
+  // 时间线分桶：跨度 ≤72h → 按小时；否则按天（聚合渲染，不逐条画点）
+  let granularity = "hour";
+  if (tMin && tMax && (tMax - tMin) / 36e5 > 72) granularity = "day";
+  const buckets = [];
+  const bmap = new Map();
+  for (const r of valid) {
+    const d = tsDate(r.timestamp);
+    let key, label;
+    if (granularity === "hour") {
+      key = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours());
+      label = pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + "时";
+    } else {
+      key = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      label = pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+    r.__bucket = key;
+    if (!bmap.has(key)) { bmap.set(key, { key, label, judge: 0, sup: 0, total: 0 }); buckets.push(bmap.get(key)); }
+    const b = bmap.get(key);
+    if (stageOf(r) === "judge") b.judge++; else b.sup++;
+    b.total++;
+  }
+  // 24h 直方图（跨天聚合——节律观察）
+  const hod = Array.from({ length: 24 }, () => ({ judge: 0, sup: 0, total: 0 }));
+  for (const r of valid) {
+    const h = tsDate(r.timestamp).getHours();
+    if (stageOf(r) === "judge") hod[h].judge++; else hod[h].sup++;
+    hod[h].total++;
+  }
+  // 先验新鲜度（store.effective 口径：weight = 0.5^(age/half_life)；stale = age > 2×half_life）
+  const now = Date.now();
+  const priorsFresh = S.ds.priors.rows.map(e => {
+    const m = typeof e.as_of === "string" && e.as_of.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+    let age = null, weight = null, stale = false;
+    if (m && isNum(e.half_life_days) && e.half_life_days > 0) {
+      const asOf = new Date(+m[1], +m[2] - 1, +m[3] || 1).getTime();
+      age = Math.max(0, (now - asOf) / 864e5);
+      weight = Math.pow(0.5, age / e.half_life_days);
+      stale = age > 2 * e.half_life_days;
+    }
+    return { e, age, weight, stale };
+  });
+  return {
+    recs: sorted, valid, badTs, nJudge, nSuppressed, reachedJudge,
+    byAction, bySource, vetoedBy, byCand,
+    judgeIds: judgeIds.size, emitted, recorded, completeness,
+    vetoTrajRate, vtBroken, vtOpen, vtComplete,
+    nReeval, nExpiry, nCandidates: byCand.size,
+    correctionRate, recurrenceRate, composite, nCorrections: corr.length, reviewedIds: reviewedIds.size,
+    tMin, tMax, granularity, buckets, hod, priorsFresh,
+    hasTelemetry: recs.length > 0,
+  };
+}
+/* ============================================================
+   渲染：数据来源条 / 横幅
+   ============================================================ */
+function renderOrigin() {
+  const box = $("#originStrip");
+  const any = DATASETS.some(d => S.ds[d.key].origin);
+  let html = "<span class='lbl'>数据来自</span>";
+  if (!any) {
+    html += "<span class='ochip empty'><span class='dot'></span>暂无数据——内嵌快照为空，点击「加载数据」或拖入文件</span>";
+  } else {
+    for (const d of DATASETS) {
+      const o = S.ds[d.key].origin;
+      if (!o) { html += "<span class='ochip empty' title='未加载'><span class='dot'></span>" + esc(dsName(d.key)) + " <span class='cnt'>未加载</span></span>"; continue; }
+      const kindCls = o.kind === "baked" ? "baked" : "file";
+      const label = o.kind === "baked" ? "内嵌快照" + (o.at ? "（" + esc(o.at.replace("T", " ").slice(0, 16)) + " 烤入）" : "") : esc(o.label);
+      html += "<span class='ochip " + kindCls + "' title='" + label + "'><span class='dot'></span>" +
+        esc(dsName(d.key)) + " <span class='cnt'>" + fmtInt(o.count) + " 条</span>" +
+        (o.bad > 0 ? "<span class='bad'>坏行 " + o.bad + "</span>" : "") +
+        (o.kind === "file" ? " <span class='cnt'>" + esc(o.at) + "</span>" : "") + "</span>";
+    }
+  }
+  box.innerHTML = html;
+  renderBanners();
+}
+
+/* ============================================================
+   视图一：概览
+   ============================================================ */
+function renderOverview() {
+  const el = $("#v-overview");
+  const D = S.D;
+  if (!D.hasTelemetry && !S.ds.events.rows.length && !S.ds.priors.rows.length) {
+    el.innerHTML = heroEmpty();
+    return;
+  }
+  const spanTxt = D.tMin && D.tMax ? fmtD(D.tMin) + " → " + fmtD(D.tMax) : "—";
+  const spanH = D.tMin && D.tMax ? (D.tMax - D.tMin) / 36e5 : null;
+  const prApproved = S.ds.priors.rows.filter(e => e.review === "approved").length;
+  const prPending = S.ds.priors.rows.filter(e => e.review === "pending").length;
+  const lastRun = S.ds.validation.rows.length
+    ? S.ds.validation.rows.map(r => r.date).sort().slice(-1)[0] : null;
+
+  let html = "";
+  // 统计卡
+  html += "<div class='sec-title'>概览<span class='hint'>候选时刻全记录——含考虑过没说的（recorder.py 设计要点）</span></div>";
+  html += "<div class='grid g-stats'>";
+  html += statCard("遥测记录", fmtInt(S.ds.telemetry.rows.length),
+    "<span class='hl'>judge " + D.nJudge + "</span> · 触发抑制 " + D.nSuppressed + " · 候选 " + D.nCandidates + " 个");
+  html += statCard("触发事件（放行）", fmtInt(S.ds.events.rows.length),
+    "另有触发层拦截 " + D.nSuppressed + " 条（emitted = 放行＋拦截）");
+  html += statCard("生效先验", fmtInt(prApproved),
+    "approved · 提案库 " + S.ds.proposed.rows.length + " 条" + (prPending ? " · 待审 " + prPending : ""), S.ds.priors.rows.length ? "" : "accent");
+  html += statCard("验证运行", fmtInt(S.ds.validation.rows.length),
+    lastRun ? "最近 " + esc(lastRun) : "尚未运行（kairos.priors validate --log）");
+  html += statCard("时间跨度", spanH == null ? "—" : (spanH < 1 ? Math.round(spanH * 60) + "<small> 分钟</small>" : fmt2(spanH) + "<small> 小时</small>"),
+    D.badTs ? "<span style='color:var(--warn)'>" + D.badTs + " 条无有效时间戳</span>" : esc(spanTxt), D.badTs ? "accent" : "");
+  html += "</div>";
+
+  // 指标条（audit/surface.py 每日归纳「指标」区口径）
+  html += "<div class='sec-title'>指标<span class='hint'>口径同 audit/surface.py · metrics.py（无分母不硬造数字，显示「—」）</span></div>";
+  html += "<div class='metrics'>";
+  html += metricCell("完整率",
+    D.completeness == null ? null : fmt2(D.completeness),
+    D.completeness == null
+      ? "—（需触发层产出计数：加载 events.jsonl）"
+      : "recorded " + D.recorded + " / emitted " + D.emitted + "（judge 唯一候选＋抑制行 / 放行＋拦截）");
+  const vtNote = D.vtBroken.length ? "断链 " + D.vtBroken.length + " 条" : (D.vtComplete + D.vtOpen === 0 ? "无延迟候选（平凡完整）" : "断链 0 · 仍在队列 " + D.vtOpen);
+  html += metricCell("veto 轨迹", fmt2(D.vetoTrajRate), vtNote);
+  const nVetoed = Object.values(D.vetoedBy).reduce((a, b) => a + b, 0);
+  const vetoDetail = Object.keys(D.vetoedBy).length
+    ? Object.entries(D.vetoedBy).map(([g, n]) => esc(gateName(g)) + " " + n).join(" · ")
+    : "硬闸门 " + ((D.vetoedBy.quiet_hours || 0) + 0) + " · 预算 " + (D.vetoedBy.frequency_budget || 0) + " · 过期 " + (D.vetoedBy.expiry || 0);
+  html += metricCell("被压（veto/过期）", String(nVetoed), vetoDetail);
+  html += metricCell("修正率 × 复发率",
+    D.composite == null ? null : fmt2(D.composite),
+    D.nCorrections ? "修正率 " + fmt2(D.correctionRate) + " × 复发率 " + fmt2(D.recurrenceRate) + "（修正 " + D.nCorrections + " 条）"
+      : "—（未加载 corrections.jsonl；修正入口归审计 CLI）");
+  html += "</div>";
+
+  // 三个分布
+  html += "<div class='sec-title'>分布</div>";
+  html += "<div class='grid g-dist'>";
+  html += actionDistPanel(D);
+  html += sourceDistPanel(D);
+  html += stagePanel(D);
+  html += "</div>";
+  el.innerHTML = html;
+  lightUp(el);
+}
+function statCard(k, v, s, cls) {
+  return "<div class='panel stat " + (cls || "") + "'><div class='k'>" + k + "</div><div class='v'>" + v + "</div><div class='s'>" + s + "</div></div>";
+}
+function metricCell(k, v, s) {
+  return "<div class='metric'><div class='k'>" + esc(k) + "</div><div class='v" + (v == null ? " dim" : "") + "'>" + (v == null ? "—" : v) + "</div><div class='s'>" + s + "</div></div>";
+}
+function gateName(g) { return GATE_LABELS[g] || g; }
+function actionColor(a) { return ACTION_META[a] ? ACTION_META[a].color : "var(--faint)"; }
+function actionLabel(a, r) {
+  if (r && r.action_label) return r.action_label;
+  return ACTION_META[a] ? ACTION_META[a].label : (a || "?");
+}
+function distRows(counts, labelOf, colorOf, total) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  let html = "";
+  for (const [k, n] of entries) {
+    const w = (n / max * 100).toFixed(1) + "%";
+    html += "<div class='dist-row lit-pending'><div class='name'><span class='sw' style='background:" + colorOf(k) + "'></span><span>" + esc(labelOf(k)) + "</span></div>" +
+      "<div class='dist-track'><i class='dist-fill' style='--w:" + w + ";background:" + colorOf(k) + "'></i></div>" +
+      "<div class='num'><b>" + fmtInt(n) + "</b> · " + fmtPct(total ? n / total : null) + "</div></div>";
+  }
+  return html || "<div class='muted' style='font-size:13px;padding:8px 0'>（无数据）</div>";
+}
+function actionDistPanel(D) {
+  const total = S.ds.telemetry.rows.length;
+  return "<div class='panel lit-pending'><h3><span class='tt'>动作分布</span><span class='sub'>全部记录（含触发抑制）——同每日归纳口径</span></h3>" +
+    distRows(D.byAction, k => actionLabel(k), actionColor, total) + "</div>";
+}
+function sourceDistPanel(D) {
+  const total = S.ds.telemetry.rows.length;
+  return "<div class='panel lit-pending'><h3><span class='tt'>来源分布</span><span class='sub'>触发通道（SOURCE_LABELS）</span></h3>" +
+    distRows(D.bySource, k => SOURCE_LABELS[k] || k, k => sourceColor(k), total) + "</div>";
+}
+const SOURCE_COLORS = ["var(--c-delay)", "var(--c-probe)", "var(--c-downgrade)", "var(--c-speak)", "var(--c-silence)", "var(--c-expiry)"];
+function sourceColor(k) {
+  const keys = Object.keys(SOURCE_LABELS);
+  const i = keys.indexOf(k);
+  return i >= 0 ? SOURCE_COLORS[i % SOURCE_COLORS.length] : "var(--faint)";
+}
+function stagePanel(D) {
+  const total = D.nJudge + D.nSuppressed;
+  const wj = total ? (D.nJudge / total * 100) : 0;
+  const ws = total ? (D.nSuppressed / total * 100) : 0;
+  return "<div class='panel lit-pending'><h3><span class='tt'>stage 分布</span><span class='sub'>judge（进入决策评估）vs trigger_suppressed（触发层拦截）</span></h3>" +
+    "<div class='stage-bar'><i style='--w:" + wj + "%;background:var(--c-judge)'></i><i style='--w:" + ws + "%;background:var(--c-suppress)'></i></div>" +
+    "<div class='legend'><span><span class='sw' style='background:var(--c-judge)'></span>judge <b>" + D.nJudge + "</b>（" + fmtPct(total ? D.nJudge / total : null) + "）</span>" +
+    "<span><span class='sw' style='background:var(--c-suppress)'></span>触发抑制 <b>" + D.nSuppressed + "</b>（" + fmtPct(total ? D.nSuppressed / total : null) + "）</span></div>" +
+    "<div class='cf-note' style='margin-top:10px'>触发抑制＝本应 fire 但被冷却等拦下（record_suppressed），不进校准；reached_judge=false 的记录 score=null（veto 哨兵，不污染分布）。</div></div>";
+}
+function heroEmpty() {
+  return "<div style='margin-top:26px'></div><div class='empty'>" +
+    "<div class='glyph'>◇</div><h2>暂无遥测数据</h2>" +
+    "<p>Kairos 的 launchd 采集每小时写入 <span class='mono'>data/telemetry.jsonl</span>。你可以：</p>" +
+    "<p>① 点击「加载数据」拖入数据文件；② 打开由 <span class='mono'>python viz/bake.py</span> 生成的内嵌快照。</p>" +
+    "<p class='muted' style='font-size:12px;margin-top:8px'>本页不发起任何网络请求——数据只在本地解析（PRD §7 数据本地化）。</p>" +
+    "<div class='acts'><button class='btn primary' onclick='openModal()'>加载数据</button></div></div>";
+}
+
+/* ============================================================
+   视图二：时间线（聚合渲染：小时/天分桶，不逐条画点）
+   ============================================================ */
+function renderTimeline() {
+  const el = $("#v-timeline");
+  const D = S.D;
+  if (!D.valid.length) {
+    el.innerHTML = "<div class='sec-title'>时间线</div>" + emptyBox("◇", "暂无时间线数据",
+      S.D.hasTelemetry ? "已加载 " + S.D.recs.length + " 条遥测，但均无有效时间戳。" : "加载 telemetry.jsonl 后，这里按" + "小时/天聚合显示记录流。");
+    return;
+  }
+  const buckets = D.buckets;
+  const maxB = Math.max(1, ...buckets.map(b => b.total));
+  // 分桶柱状图（div 渲染：响应式、无文字变形；点击桶 → 跳详情过滤）
+  const step = buckets.length > 40 ? Math.ceil(buckets.length / 24) : 1; // 标签抽稀
+  const narrow = buckets.length <= 16; // 桶少时定宽居中，避免柱子拉成宽板
+  const colsStyle = narrow
+    ? "min-width:0;width:max-content;margin:0 auto"
+    : "min-width:" + Math.max(100, buckets.length * 30) + "px";
+  let cols = "";
+  buckets.forEach((b, i) => {
+    const hj = b.judge / maxB * 140, hs = b.sup / maxB * 140;
+    const tip = b.label + " · 共 " + b.total + " 条（judge " + b.judge + " / 触发抑制 " + b.sup + "）——点击过滤详情";
+    cols += "<div class='tcol" + (b.total ? "" : " zero") + "'" + (narrow ? " style='flex:0 0 64px'" : "") + " data-bucket='" + esc(b.key) + "' data-tip='" + esc(tip) + "' tabindex='0' role='button' aria-label='" + esc(tip) + "'>" +
+      "<div class='stack'>" +
+      (b.sup ? "<i class='seg sup' style='--h:" + Math.max(2, hs) + "px'></i>" : "") +
+      (b.judge ? "<i class='seg judge' style='--h:" + Math.max(2, hj) + "px'></i>" : "") +
+      "</div>" +
+      "<div class='lab'>" + (i % step === 0 ? esc(b.label) : "") + "</div></div>";
+  });
+  const peak = buckets.reduce((a, b) => b.total > (a ? a.total : 0) ? b : a, null);
+  // 24h 直方图 + 先验节律带
+  const maxH = Math.max(1, ...D.hod.map(h => h.total));
+  let hcols = "";
+  for (let h = 0; h < 24; h++) {
+    const c = D.hod[h];
+    const tip = pad2(h) + ":00–" + pad2(h) + ":59 · " + c.total + " 条（judge " + c.judge + " / 抑制 " + c.sup + "）";
+    hcols += "<div class='hod-col" + (c.total ? "" : " zero") + "' data-tip='" + esc(tip) + "'>" +
+      "<div class='stack'>" +
+      (c.sup ? "<i class='seg sup' style='--h:" + Math.max(2, c.sup / maxH * 84) + "px'></i>" : "") +
+      (c.judge ? "<i class='seg judge' style='--h:" + Math.max(2, c.judge / maxH * 84) + "px'></i>" : "") +
+      "</div><div class='lab'>" + (h % 3 === 0 ? pad2(h) : "") + "</div></div>";
+  }
+  // 先验节律区间（rhythm.workhours 之类：approved + kind=rhythm）
+  let bands = "";
+  for (const { e } of D.priorsFresh) {
+    if (e.kind !== "rhythm" || e.review !== "approved") continue;
+    const ranges = rhythmRanges(e.value);
+    if (!ranges) continue;
+    for (const [lo, hi] of ranges) {
+      const left = (lo / 24 * 100), width = ((hi - lo + 1) / 24 * 100);
+      bands += "<div class='hod-band' style='left:" + left + "%;width:" + width + "%'><span class='bt'>" + esc(e.key) + " " + lo + "–" + hi + "时</span></div>";
+    }
+  }
+  const granLabel = D.granularity === "hour" ? "按小时" : "按天";
+  let html = "<div class='sec-title'>时间线<span class='hint'>聚合渲染：" + granLabel + "分桶（跨度 ≤72h 按小时，否则按天）——万级记录不逐条绘制</span></div>";
+  html += "<div class='panel'><h3><span class='tt'>记录流</span><span class='sub'>绿＝进入 judge · 锈红＝触发抑制 · 点击柱过滤详情</span></h3>" +
+    "<div class='chart-wrap'><div class='chart-cols lit-pending' style='" + colsStyle + "'>" + cols + "</div></div>" +
+    "<div class='tl-sum'><span>桶数 <b>" + buckets.length + "</b></span>" +
+    (peak && peak.total ? "<span>峰值 <b>" + esc(peak.label) + "</b>（" + peak.total + " 条）</span>" : "") +
+    "<span>时间范围 <b>" + esc(fmtD(D.tMin)) + " → " + esc(fmtD(D.tMax)) + "</b></span></div></div>";
+  html += "<div class='panel' style='margin-top:12px'><h3><span class='tt'>24 小时分布</span><span class='sub'>跨天聚合——观察「何时开口」的节律；琥珀带＝先验节律区间（approved rhythm）</span></h3>" +
+    "<div class='hod'>" + bands + "<div class='hod-cols lit-pending'>" + hcols + "</div></div></div>";
+  el.innerHTML = html;
+  lightUp(el);
+  // 桶点击 → 详情
+  $$(".tcol[data-bucket]", el).forEach(c => {
+    const go = () => { S.detail.bucket = c.dataset.bucket; S.detail.page = 1; switchView("detail"); renderDetail(); };
+    c.addEventListener("click", go);
+    c.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+  });
+}
+function emptyBox(glyph, title, desc) {
+  return "<div class='empty'><div class='glyph'>" + glyph + "</div><h2>" + esc(title) + "</h2><p>" + desc + "</p></div>";
+}
+// rhythm 区间解析（移植 priors/validate.py rhythm_ranges）
+function rhythmRanges(value) {
+  const hours = (value && typeof value === "object" && !Array.isArray(value)) ? value.hours : value;
+  if (!Array.isArray(hours) || !hours.length) return null;
+  const ranges = [];
+  for (const it of hours) {
+    if (isNum(it)) ranges.push([it, it]);
+    else if (Array.isArray(it) && it.length === 2 && it.every(isNum)) {
+      const lo = Math.floor(it[0]), hi = Math.floor(it[1]);
+      if (lo <= hi) ranges.push([lo, hi]); else return null;
+    } else return null;
+  }
+  return ranges.length ? ranges : null;
+}
+/* ============================================================
+   视图三：漏斗（触发产出 → 拦截/放行 → 闸门/judge → 动作 → 延迟轨迹）
+   ============================================================ */
+function fnNode(opt) {
+  // opt: {name, note, count, color, pctOfRoot, zeroIfNone, kids, footNote}
+  const w = opt.rootCount > 0 ? Math.max(opt.count > 0 ? 1.5 : 0, opt.count / opt.rootCount * 100) : 0;
+  const cls = "fn-node" + (opt.count === 0 ? " zero" : "");
+  let html = "<div class='" + cls + "'>";
+  html += "<div class='fn-row'><span class='fn-dot' style='background:" + opt.color + "'></span>" +
+    "<span class='fn-name'>" + esc(opt.name) + "</span>" +
+    (opt.note ? "<span class='fn-note'>" + opt.note + "</span>" : "") +
+    "<span class='fn-count' style='color:" + (opt.count === 0 ? "var(--faint)" : "var(--text)") + "'>" + fmtInt(opt.count) + "</span>" +
+    "<span class='fn-pct'>" + (opt.pctTxt || "") + "</span></div>";
+  html += "<div class='fn-track'><i class='fn-fill lit-pending' style='--w:" + w.toFixed(1) + "%;background:" + opt.color + "'></i></div>";
+  if (opt.kids && opt.kids.length) html += "<div class='fn-kids'>" + opt.kids.join("") + "</div>";
+  html += "</div>";
+  return html;
+}
+function renderFunnel() {
+  const el = $("#v-funnel");
+  const D = S.D;
+  if (!D.hasTelemetry && !S.ds.events.rows.length) {
+    el.innerHTML = "<div class='sec-title'>漏斗</div>" + emptyBox("▽", "暂无漏斗数据", "加载 telemetry.jsonl 与 events.jsonl 后，这里展示触发产出到最终动作的全漏斗。");
+    return;
+  }
+  const root = D.emitted; // 触发层产出＝放行＋拦截
+  // 首评记录（stage=judge 且非重评）＝走引擎的候选
+  const firstPass = D.recs.filter(r => (r.stage || "judge") === "judge" && r.reeval !== true);
+  const preJudgeVeto = firstPass.filter(r => r.vetoed_by && r.reached_judge !== true && r.vetoed_by !== "expiry");
+  const atJudge = firstPass.filter(r => r.reached_judge === true);
+  const budgetVeto = atJudge.filter(r => r.vetoed_by === "frequency_budget");
+  const passed = S.ds.events.rows.length;
+  const suppressed = D.nSuppressed;
+  // 动作分布（首评 judge 记录；预算否决的 silence 单列说明）
+  const acts = {};
+  for (const r of atJudge) {
+    const a = ACTION_META[r.action] ? r.action : (r.action || "?");
+    acts[a] = (acts[a] || 0) + 1;
+  }
+  const pct = (n, d) => d > 0 ? fmtPct(n / d) : "—";
+  const kids = [];
+  // 分支 1：触发抑制
+  kids.push(fnNode({ name: "触发抑制", note: "冷却等拦下，未进 judge（record_suppressed）", count: suppressed, color: "var(--c-suppress)", rootCount: root, pctTxt: pct(suppressed, root) }));
+  // 分支 2：放行进引擎
+  const engineKids = [];
+  engineKids.push(fnNode({ name: "硬闸门否决", note: "judge 前 veto（quiet_hours 等）· score=null 哨兵", count: preJudgeVeto.length, color: "var(--c-veto)", rootCount: root, pctTxt: pct(preJudgeVeto.length, passed) }));
+  const judgeKids = [];
+  if (budgetVeto.length) {
+    judgeKids.push(fnNode({ name: "预算否决", note: "frequency_budget——judge 后 veto，保留分数分", count: budgetVeto.length, color: "var(--c-veto)", rootCount: root, pctTxt: pct(budgetVeto.length, atJudge.length) }));
+  }
+  const actNodes = ACTION_ORDER.filter(a => a !== "trigger_suppressed" && acts[a]).map(a =>
+    fnNode({ name: actionLabel(a), count: acts[a], color: actionColor(a), rootCount: root, pctTxt: pct(acts[a], atJudge.length) }));
+  judgeKids.push(...actNodes);
+  engineKids.push(fnNode({ name: "到达 judge", note: "reached_judge=true（含预算否决）", count: atJudge.length, color: "var(--c-judge)", rootCount: root, pctTxt: pct(atJudge.length, passed), kids: judgeKids.length ? judgeKids : null }));
+  kids.push(fnNode({ name: "放行 → 决策引擎", note: "events.jsonl 计数（emitted 的放行部分）", count: passed, color: "var(--text2)", rootCount: root, pctTxt: pct(passed, root), kids: engineKids }));
+  // 延迟轨迹（reeval=true 记录＝断点重评产物，同候选附加行）
+  const delayed = firstPass.filter(r => r.action === "delay");
+  const reevalRows = D.recs.filter(r => r.reeval === true);
+  const chainFoot = "<div class='fn-foot'>" +
+    "<span>延迟候选 <b>" + delayed.length + "</b></span>" +
+    "<span>→ 断点重评 <b>" + D.nReeval + "</b></span>" +
+    "<span>→ 过期作废 <b>" + D.nExpiry + "</b>（vetoed_by=expiry）</span>" +
+    "<span>→ 仍在队列/未闭合 <b>" + D.vtOpen + "</b>（从宽不计断链）</span>" +
+    (D.vtBroken.length ? "<span style='color:var(--bad)'>断链 <b>" + D.vtBroken.length + "</b>：" + esc(D.vtBroken.slice(0, 5).join("、")) + (D.vtBroken.length > 5 ? "…" : "") + "</span>" : "") +
+    "</div>";
+  const reevalNode = reevalRows.length
+    ? fnNode({ name: "断点重评记录", note: "reeval=true——同候选轨迹附加行，不计入首次漏斗", count: reevalRows.length, color: "var(--c-delay)", rootCount: root, pctTxt: pct(reevalRows.length, root) })
+    : "";
+  let html = "<div class='sec-title'>漏斗<span class='hint'>全漏斗口径：触发产出＝放行＋拦截；重评/过期是同候选的轨迹附加行</span></div>";
+  html += "<div class='panel'><div class='fn lit-pending'>";
+  html += fnNode({ name: "触发产出（emitted）", note: "放行 " + passed + " ＋ 触发层拦截 " + suppressed, count: root, color: "var(--accent)", rootCount: root, pctTxt: "100%", kids });
+  html += reevalNode;
+  html += chainFoot;
+  html += "</div></div>";
+  // 口径注释
+  html += "<div class='panel' style='margin-top:12px;font-size:12px;color:var(--muted);line-height:1.9'>" +
+    "口径说明（engine.py / recorder.py）：<br>" +
+    "· <b style='color:var(--text2)'>硬闸门否决</b>发生在 judge 之前 → reached_judge=false，score/uncertainty 写 null（veto 哨兵，不污染分布）；<br>" +
+    "· <b style='color:var(--text2)'>预算否决</b>（frequency_budget）发生在 judge 之后 → 保留分数分，action 记为沉默；<br>" +
+    "· <b style='color:var(--text2)'>延迟</b>是一等动作：入延迟队列，断点到来时重评（reeval=true），超过形态化窗口（硬窗口 30 / 期望回复 120 / 软时效 45 / 精确卡点 15 分钟）作废（vetoed_by=expiry）；<br>" +
+    "· 完整率＝recorded / emitted，其中 recorded＝judge 唯一 candidate_id ＋ 触发抑制行数（重评行不重复计）。" +
+    "</div>";
+  el.innerHTML = html;
+  lightUp(el);
+}
+
+/* ============================================================
+   视图四：候选详情（过滤/分页/展开轨迹链）
+   ============================================================ */
+function detailFiltered() {
+  const f = S.detail;
+  let list = S.D.recsDesc || (S.D.recsDesc = S.D.recs.slice().reverse());
+  if (f.bucket) list = list.filter(r => r.__bucket === f.bucket);
+  if (f.stage !== "all") list = list.filter(r => (r.stage === "trigger_suppressed" ? "trigger_suppressed" : "judge") === f.stage);
+  if (f.action !== "all") list = list.filter(r => r.action === f.action);
+  if (f.source !== "all") list = list.filter(r => r.source === f.source);
+  if (f.q) {
+    const q = f.q.toLowerCase();
+    list = list.filter(r => [r.candidate_id, r.reason, r.source_label, r.source, r.action_label, r.action, r.vetoed_by]
+      .some(x => typeof x === "string" && x.toLowerCase().includes(q)));
+  }
+  return list;
+}
+function renderDetail() {
+  const el = $("#v-detail");
+  const D = S.D;
+  if (!D.hasTelemetry) {
+    el.innerHTML = "<div class='sec-title'>候选详情</div>" + emptyBox("▤", "暂无记录", "加载 telemetry.jsonl 后，这里逐条浏览候选时刻（含被压下的），点开看 importance / 反事实 / 轨迹链。");
+    return;
+  }
+  const f = S.detail;
+  const list = detailFiltered();
+  const pages = Math.max(1, Math.ceil(list.length / f.pageSize));
+  if (f.page > pages) f.page = pages;
+  const pageRows = list.slice((f.page - 1) * f.pageSize, f.page * f.pageSize);
+  // 过滤器
+  const actOpts = ["all"].concat(ACTION_ORDER.filter(a => D.byAction[a]));
+  const srcOpts = ["all"].concat(Object.keys(D.bySource));
+  let html = "<div class='sec-title'>候选详情<span class='hint'>全量记录含被压下的；同 candidate_id 的延迟→重评→过期串成轨迹链</span></div>";
+  html += "<div class='filters'>";
+  html += "<input id='fQ' type='search' placeholder='搜索 candidate_id / 理由 / 来源…' value='" + esc(f.q) + "' aria-label='搜索'>";
+  html += "<select id='fStage' aria-label='stage'><option value='all'" + (f.stage === "all" ? " selected" : "") + ">全部 stage</option>" +
+    "<option value='judge'" + (f.stage === "judge" ? " selected" : "") + ">judge</option>" +
+    "<option value='trigger_suppressed'" + (f.stage === "trigger_suppressed" ? " selected" : "") + ">触发抑制</option></select>";
+  html += "<select id='fAction' aria-label='动作'><option value='all'" + (f.action === "all" ? " selected" : "") + ">全部动作</option>" +
+    actOpts.filter(a => a !== "all").map(a => "<option value='" + esc(a) + "'" + (f.action === a ? " selected" : "") + ">" + esc(actionLabel(a)) + "</option>").join("") + "</select>";
+  html += "<select id='fSource' aria-label='来源'><option value='all'" + (f.source === "all" ? " selected" : "") + ">全部来源</option>" +
+    srcOpts.filter(a => a !== "all").map(a => "<option value='" + esc(a) + "'" + (f.source === a ? " selected" : "") + ">" + esc(SOURCE_LABELS[a] || a) + "</option>").join("") + "</select>";
+  if (f.bucket) html += "<span class='fchip'>时间：" + esc(bucketLabel(f.bucket)) + "<button onclick='clearBucketFilter()' aria-label='清除时间过滤'>✕</button></span>";
+  html += "<span class='cnt'>" + fmtInt(list.length) + " / " + fmtInt(D.recs.length) + " 条</span>";
+  html += "</div>";
+  // 列表
+  if (!list.length) {
+    html += "<div class='empty small'><div class='glyph'>▤</div><h2>无匹配记录</h2><p>调整过滤条件，或 <button class='btn small' onclick='resetDetailFilters()'>清除全部过滤</button></p></div>";
+  } else {
+    html += "<div class='rec-list'><div class='rec-head'><span>时间</span><span>来源</span><span>动作</span><span style='text-align:right'>score</span><span style='text-align:right'>conf</span><span>理由</span><span style='text-align:right'>candidate_id</span></div>";
+    for (const r of pageRows) html += recRow(r) + (f.expanded === r.candidate_id + "@" + r.timestamp ? recDetail(r) : "");
+    html += "</div>";
+    // 分页
+    html += "<div class='pager'>" +
+      "<button id='pgPrev'" + (f.page <= 1 ? " disabled" : "") + ">‹ 上一页</button>" +
+      "<span class='pg'>第 " + f.page + " / " + pages + " 页</span>" +
+      "<button id='pgNext'" + (f.page >= pages ? " disabled" : "") + ">下一页 ›</button>" +
+      "<select id='pgSize' aria-label='每页条数'>" + PAGE_SIZES.map(n => "<option value='" + n + "'" + (f.pageSize === n ? " selected" : "") + ">" + n + " 条/页</option>").join("") + "</select>" +
+      "</div>";
+  }
+  el.innerHTML = html;
+  lightUp(el);
+  bindDetail(el, list);
+}
+function bucketLabel(key) {
+  const b = S.D.buckets.find(x => x.key === key);
+  return b ? b.label : key;
+}
+function recRow(r) {
+  const st = r.stage === "trigger_suppressed" ? "trigger_suppressed" : "judge";
+  const a = ACTION_META[r.action] ? r.action : "unknown";
+  const score = r.score == null ? "<span class='muted' title='veto 哨兵：judge 前否决/抑制 → score=null'>—</span>" : fmt3(r.score);
+  const conf = isNum(r.confidence) ? r.confidence.toFixed(2) : "—";
+  const open = S.detail.expanded === r.candidate_id + "@" + r.timestamp;
+  return "<div class='rec" + (open ? " open" : "") + "' data-cid='" + esc(r.candidate_id) + "' data-ts='" + esc(r.timestamp) + "' tabindex='0' role='button' aria-expanded='" + open + "'>" +
+    "<span class='c-time'>" + esc(fmtTime(r.timestamp)) + (r.reeval ? " <span title='断点重评' style='color:var(--c-delay)'>↻</span>" : "") + "</span>" +
+    "<span class='c-src'>" + esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") + "</span>" +
+    "<span><span class='badge act' style='color:" + actionColor(a) + ";border-color:" + actionColor(a) + "55'><span class='sw' style='background:" + actionColor(a) + "'></span>" + esc(actionLabel(a, r)) + "</span></span>" +
+    "<span class='c-score'>" + score + "</span>" +
+    "<span class='c-conf'>" + conf + "</span>" +
+    "<span class='c-reason'>" + esc(r.reason || "") + "</span>" +
+    "<span class='c-cid'>" + esc(r.candidate_id || "—") + "</span></div>";
+}
+function recDetail(r) {
+  const a = ACTION_META[r.action] ? r.action : "unknown";
+  const st = r.stage === "trigger_suppressed" ? "trigger_suppressed" : "judge";
+  let html = "<div class='rec-detail expanded' data-detail-for='" + esc(r.candidate_id) + "@" + esc(r.timestamp) + "'><div class='rd-grid'>";
+  // 决策
+  html += "<div class='rd-box'><div class='t'>决策</div>" +
+    "<div class='big-action'><span class='word' style='color:" + actionColor(a) + "'>" + esc(actionLabel(a, r)) + "</span>" +
+    (r.reeval === true ? "<span class='badge info'>断点重评</span>" : "") +
+    (r.vetoed_by ? "<span class='badge bad'>" + esc("被 " + gateName(r.vetoed_by) + " 否决") + "</span>" : "") +
+    (r.reached_judge !== true ? "<span class='badge dim'>未到 judge</span>" : "") + "</div>" +
+    "<div class='kv'><span class='k'>score</span><span class='v mono'>" + (r.score == null ? "null（veto 哨兵）" : fmt3(r.score)) + "</span></div>" +
+    "<div class='kv'><span class='k'>uncertainty</span><span class='v mono'>" + (r.uncertainty == null ? "null" : fmt3(r.uncertainty)) + "</span></div>" +
+    "<div class='kv'><span class='k'>reached_judge</span><span class='v mono'>" + (r.reached_judge === true ? "true" : "false") + "</span></div>" +
+    "<div class='reason-text'>" + esc(r.reason || "（无理由文本）") + "</div></div>";
+  // 信号 + 现场
+  html += "<div class='rd-box'><div class='t'>信号与现场</div>" +
+    "<div class='kv'><span class='k'>来源</span><span class='v'>" + esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") + " <span class='muted mono' style='font-size:11px'>" + esc(r.source || "") + "</span></span></div>" +
+    "<div class='kv'><span class='k'>strength</span><span class='v mono'>" + fmt3(r.strength) + "</span></div>" +
+    "<div class='kv'><span class='k'>confidence</span><span class='v mono'>" + (isNum(r.confidence) ? r.confidence.toFixed(2) : "—") + (isNum(r.confidence) && r.confidence < 0.5 ? " <span class='badge warn'>低置信</span>" : "") + "</span></div>" +
+    "<div class='kv'><span class='k'>时间</span><span class='v mono'>" + esc(fmtFull(r.timestamp)) + "</span></div>" +
+    (r.context ? "<div class='kv'><span class='k'>focus / activity</span><span class='v mono'>" + fmt2(r.context.focus) + " / " + fmt2(r.context.activity) + "</span></div>" : "") +
+    (r.context && isNum(r.context.hour) ? "<div class='kv'><span class='k'>hour:minute</span><span class='v mono'>" + pad2(r.context.hour) + ":" + pad2(r.context.minute) + "</span></div>" : "") +
+    "</div>";
+  // 重要性
+  html += "<div class='rd-box'><div class='t'>重要性（importance）</div>";
+  if (r.importance && typeof r.importance === "object") {
+    const imp = r.importance;
+    const dims = [["goal_relevance", "目标相关"], ["stakes", "利害"], ["time_sensitivity", "时间敏感"]];
+    for (const [k, lab] of dims) {
+      const v = imp[k];
+      html += "<div class='imp-row lit-pending'><span class='k'>" + lab + "</span><div class='imp-track'><i class='imp-fill' style='--w:" + (isNum(v) ? Math.round(v * 100) : 0) + "%'></i></div><span class='n'>" + (isNum(v) ? v.toFixed(2) : "—") + "</span></div>";
+    }
+    const tf = TIMEFORM_META[imp.time_form];
+    html += "<div class='kv' style='margin-top:8px'><span class='k'>综合 score</span><span class='v mono'>" + fmt3(imp.score) + "</span></div>" +
+      "<div class='kv'><span class='k'>时间形态</span><span class='v'>" + (tf ? esc(tf.label) + " <span class='muted' style='font-size:11px'>（过期窗口 " + tf.expiry + " 分钟）</span>" : "<span class='mono'>" + esc(imp.time_form || "—") + "</span>") + "</span></div>";
+  } else {
+    html += "<div class='muted' style='font-size:12px'>触发抑制记录不做重要性评估（importance=null，未进 judge）。</div>";
+  }
+  html += "</div>";
+  // 反事实
+  html += "<div class='rd-box'><div class='t'>反事实代理</div>";
+  const cf = r.counterfactual;
+  if (cf && typeof cf === "object" && Object.keys(cf).length) {
+    const pred = { adopt: "预计采纳/回应", ignore: "预计无视", negative: "预计引起反感" }[cf.predicted_24h_response] || cf.predicted_24h_response || "—";
+    html += "<div class='kv'><span class='k'>predicted_24h_response</span><span class='v'>" + esc(pred) + "</span></div>" +
+      "<div class='kv'><span class='k'>p_adopt_proxy</span><span class='v mono'>" + fmt3(cf.p_adopt_proxy) + "</span></div>" +
+      (cf.is_ground_truth === false ? "<div style='margin-top:8px'><span class='badge warn'>⚠ 非真值</span></div>" : "") +
+      "<div class='cf-note'>" + esc(cf.note || "启发式估计，非真实 24h 行为；校准学习暂缓，先积累数据。") + "</div>";
+  } else {
+    html += "<div class='muted' style='font-size:12px'>未到 judge，无反事实可言（counterfactual={}）。</div>";
+  }
+  html += "</div></div>";
+  // 轨迹链
+  html += chainHtml(r);
+  html += "</div>";
+  return html;
+}
+function chainHtml(r) {
+  const seq = (S.D.byCand.get(r.candidate_id) || []);
+  let html = "<div class='chain'><div class='t' style='font-size:11px;color:var(--muted);letter-spacing:.1em;margin:4px 0 6px'>同 candidate_id 轨迹链（延迟 → 重评 → 过期）</div>";
+  if (seq.length <= 1) {
+    return html + "<div class='muted' style='font-size:12px;padding:2px 0 6px'>单点记录——无延迟/重评轨迹（本候选未入延迟队列）。</div></div>";
+  }
+  for (const s of seq) {
+    const a = ACTION_META[s.action] ? s.action : "unknown";
+    const cur = s === r;
+    let why = s.reason || "";
+    if (s.vetoed_by === "expiry") why = "过期作废 · " + why;
+    else if (s.reeval === true && !s.vetoed_by) why = (cur ? "" : "重评 · ") + why;
+    html += "<div class='chain-step" + (cur ? " cur" : "") + "'>" +
+      "<span class='ct'>" + esc(fmtTime(s.timestamp)) + "</span>" +
+      "<span class='cl'><i style='background:" + actionColor(a) + "'></i></span>" +
+      "<span class='cb'>" + esc(actionLabel(a, s)) + (s.reeval ? " <span class='badge info' style='margin-left:4px'>reeval</span>" : "") + (s.vetoed_by ? " <span class='badge bad' style='margin-left:4px'>" + esc(gateName(s.vetoed_by)) + "</span>" : "") +
+      (why ? "<div class='why'>" + esc(why) + "</div>" : "") + "</span></div>";
+  }
+  return html + "</div>";
+}
+function bindDetail(el, list) {
+  const f = S.detail;
+  const q = $("#fQ", el), stg = $("#fStage", el), act = $("#fAction", el), src = $("#fSource", el), size = $("#pgSize", el);
+  let deb = null;
+  if (q) q.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { f.q = q.value.trim(); f.page = 1; renderDetail(); refocus("#fQ", q.value); }, 250); });
+  if (stg) stg.addEventListener("change", () => { f.stage = stg.value; f.page = 1; renderDetail(); });
+  if (act) act.addEventListener("change", () => { f.action = act.value; f.page = 1; renderDetail(); });
+  if (src) src.addEventListener("change", () => { f.source = src.value; f.page = 1; renderDetail(); });
+  if (size) size.addEventListener("change", () => { f.pageSize = +size.value; f.page = 1; renderDetail(); });
+  const prev = $("#pgPrev", el), next = $("#pgNext", el);
+  if (prev) prev.addEventListener("click", () => { f.page--; renderDetail(); scrollListTop(); });
+  if (next) next.addEventListener("click", () => { f.page++; renderDetail(); scrollListTop(); });
+  $$(".rec", el).forEach(row => {
+    const go = () => {
+      const key = row.dataset.cid + "@" + row.dataset.ts;
+      f.expanded = f.expanded === key ? null : key;
+      renderDetail();
+      if (f.expanded) {
+        const d = $("[data-detail-for]", el);
+        if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    };
+    row.addEventListener("click", go);
+    row.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+  });
+}
+function refocus(sel, val) {
+  const el = $(sel);
+  if (el) { el.focus(); el.setSelectionRange(val.length, val.length); }
+}
+function scrollListTop() {
+  const el = $("#v-detail .rec-list");
+  if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+window.clearBucketFilter = function () { S.detail.bucket = null; S.detail.page = 1; renderDetail(); };
+window.resetDetailFilters = function () {
+  S.detail.q = ""; S.detail.stage = "all"; S.detail.action = "all"; S.detail.source = "all"; S.detail.bucket = null; S.detail.page = 1;
+  renderDetail();
+};
+/* ============================================================
+   视图五：先验验证（生效先验 / 提案对照 / 验证运行 / 新鲜度衰减）
+   ============================================================ */
+function reviewBadge(review) {
+  const m = REVIEW_META[review] || { label: review || "?", cls: "dim" };
+  return "<span class='badge " + m.cls + "'>" + esc(m.label) + "</span>";
+}
+function priorValueHtml(e) {
+  const v = e.value;
+  if (typeof v === "string") return "<div class='pr-val'>" + esc(v) + "</div>";
+  if (isNum(v)) return "<div class='pr-val mono'>" + v + "</div>";
+  if (v && typeof v === "object") {
+    if (v.structural_gap) return "<div class='pr-val pr-gap'>◆ 结构性空白——" + esc(v.note || "未知域，只能靠用户显式声明喂养") + "</div>";
+    if (e.kind === "rhythm") {
+      const ranges = rhythmRanges(v);
+      if (ranges) return "<div class='pr-val'>" + ranges.map(r => r[0] === r[1] ? r[0] + " 时" : r[0] + "–" + r[1] + " 时").join(" · ") + "</div>";
+    }
+    if (isNum(v.expected_score)) {
+      return "<div class='pr-val'>期望 score ≈ <b class='mono'>" + v.expected_score + "</b>" +
+        (Array.isArray(v.sources) ? "（限定来源：" + esc(v.sources.join("、")) + "）" : "") + "</div>";
+    }
+    return "<div class='pr-val'><pre>" + esc(JSON.stringify(v, null, 1)) + "</pre></div>";
+  }
+  return "<div class='pr-val'>" + esc(String(v == null ? "" : v)) + "</div>";
+}
+function freshBar(f) {
+  if (f.weight == null) return "<span class='fresh'><span class='pct'>新鲜度 —（as_of 不可解析）</span></span>";
+  const w = Math.round(f.weight * 100);
+  const color = f.weight >= 0.75 ? "var(--good)" : f.weight >= 0.4 ? "var(--warn)" : "var(--bad)";
+  return "<span class='fresh'><span class='muted'>新鲜度</span><span class='track'><i class='fill' style='--w:" + w + "%;background:" + color + "'></i></span><span class='pct'>" + w + "%</span></span>";
+}
+function renderPriors() {
+  const el = $("#v-priors");
+  const D = S.D;
+  const priors = S.ds.priors.rows, proposed = S.ds.proposed.rows, runs = S.ds.validation.rows;
+  if (!priors.length && !proposed.length && !runs.length) {
+    el.innerHTML = "<div class='sec-title'>先验验证</div>" + emptyBox("◈", "尚未加载先验",
+      "拖入 <span class='mono'>user_priors.json</span>（生效库）与 <span class='mono'>priors.proposed.json</span>（提案库）；" +
+      "验证日志由 <span class='mono'>python -m kairos.priors validate --log</span> 产出。");
+    return;
+  }
+  const approved = priors.filter(e => e.review === "approved").length;
+  const pending = priors.filter(e => e.review === "pending").length + proposed.filter(e => e.review === "pending").length;
+  const rejectedP = proposed.filter(e => e.review === "rejected").length;
+  const staleN = D.priorsFresh.filter(f => f.stale).length;
+  let html = "<div class='sec-title'>先验验证<span class='hint'>先验是假设，遥测是检验（validate.py v0 启发式）；本页原样展示 CLI 判定，不重算</span></div>";
+  html += "<div class='pr-stats'>" +
+    "<span class='badge good'>生效 " + approved + "</span>" +
+    "<span class='badge warn'>待审 " + pending + "</span>" +
+    "<span class='badge bad'>否决 " + rejectedP + "</span>" +
+    (staleN ? "<span class='badge bad'>过期（&gt;2×半衰期）" + staleN + "</span>" : "<span class='badge dim'>无过期先验</span>") +
+    "</div>";
+  // 生效先验卡
+  if (priors.length) {
+    html += "<div class='sec-title'>生效先验<span class='hint'>user_priors.json · 新鲜度按当前时间计算（store.effective 口径：0.5^(age/半衰期)）</span></div>";
+    for (const { e, age, weight, stale } of D.priorsFresh) {
+      html += "<div class='panel pr-card lit-pending'><div class='pr-head'>" +
+        "<span class='pr-key'>" + esc(e.key || "?") + "</span>" +
+        "<span class='badge dim'>" + esc(LAYER_LABELS[e.layer] || e.layer || "?") + "</span>" +
+        "<span class='badge dim'>" + esc(KIND_LABELS[e.kind] || e.kind || "?") + "</span>" +
+        reviewBadge(e.review) +
+        (stale ? "<span class='badge bad'>已过期 · 建议重蒸馏</span>" : "") +
+        "</div>" + priorValueHtml(e) +
+        "<div class='pr-foot'>" +
+        "<span class='meta'>as_of " + esc(e.as_of || "?") + (age != null ? "（约 " + Math.round(age) + " 天前）" : "") + "</span>" +
+        "<span class='meta'>半衰期 " + esc(String(e.half_life_days == null ? "?" : e.half_life_days)) + " 天</span>" +
+        freshBar({ weight, stale }) +
+        (e.source_ref ? "<span class='meta' style='overflow-wrap:anywhere'>来历 " + esc(e.source_ref) + "</span>" : "") +
+        "</div></div>";
+    }
+  }
+  // 提案对照（review.py sync 语义：approved 迁入 / rejected 撤销 / pending 不动）
+  if (proposed.length) {
+    const eff = new Map(priors.map(e => [e.key, e]));
+    const keys = [...new Set([...eff.keys(), ...proposed.map(e => e.key)])];
+    html += "<div class='sec-title'>提案对照<span class='hint'>提案库 → 生效库合并预览（人审红线：pending 绝不自动生效）</span></div>";
+    html += "<div class='panel' style='overflow-x:auto'><table class='pr-table'><thead><tr><th>key</th><th>生效库</th><th>提案库</th><th>sync 结果</th></tr></thead><tbody>";
+    for (const k of keys) {
+      const a = eff.get(k), b = proposed.find(e => e.key === k);
+      let res;
+      if (!b) { res = a ? ["未触及（提案未覆盖）", "dim"] : ["—", "dim"]; }
+      else if (b.review === "pending") { res = ["待审（不动生效库）", "warn"]; }
+      else if (b.review === "approved") { res = a ? ["生效中", "good"] : ["待迁入（approve 后 sync）", "info"]; }
+      else { res = a ? ["将撤销（sync 撤生效）", "bad"] : ["已否决（未生效）", "bad"]; }
+      html += "<tr><td class='k'>" + esc(k) + "</td><td>" + (a ? reviewBadge(a.review) : "<span class='muted'>不在库</span>") + "</td><td>" + (b ? reviewBadge(b.review) : "<span class='muted'>不在库</span>") + "</td><td><span class='badge " + res[1] + "'>" + esc(res[0]) + "</span></td></tr>";
+    }
+    html += "</tbody></table></div>";
+  }
+  // 验证运行
+  html += "<div class='sec-title'>验证运行<span class='hint'>validation.log · verdict：支持/冲突/数据未决（样本 &lt; 5 或未决区间 → 数据未决）</span></div>";
+  if (!runs.length) {
+    html += emptyBox("◌", "暂无验证记录", "文件缺失或为空。运行 <span class='mono'>python -m kairos.priors validate --log data</span> 追加摘要（闸门 4 证据积累）。", "small");
+  } else {
+    const sortedRuns = runs.slice().sort((x, y) => String(y.date || "").localeCompare(String(x.date || "")));
+    for (const run of sortedRuns) {
+      const hits = Array.isArray(run.hits) ? run.hits : [];
+      html += "<div class='panel run-card'><div class='run-head'><span class='run-date'>" + esc(run.date || "?") + "</span>" +
+        "<span class='badge dim'>遥测 " + esc(String(run.n_records == null ? "?" : run.n_records)) + " 条</span>" +
+        "<span class='badge dim'>先验 " + esc(String(run.n_priors == null ? "?" : run.n_priors)) + " 条</span>" +
+        "<span class='badge " + (hits.length ? "info" : "dim") + "'>命中 " + hits.length + "</span></div>";
+      if (hits.length) {
+        html += "<div class='hits'>";
+        for (const h of hits) {
+          const vm = VERDICT_META[h.verdict] || { label: h.verdict || "?", cls: "dim" };
+          html += "<div class='hit-row'><span class='hk'>" + esc(h.key || "?") + "</span><span><span class='badge " + vm.cls + "'>" + esc(vm.label) + "</span></span>" +
+            (h.note ? "<span class='hn'>" + esc(h.note) + "</span>" : "") + "</div>";
+        }
+        html += "</div>";
+      } else {
+        html += "<div class='muted' style='font-size:12px'>本次运行无命中条目（样本不足或未触发校验）。</div>";
+      }
+      html += "</div>";
+    }
+  }
+  // 来历
+  const builtFrom = S.builtFrom || (S.ds.priors.origin && S.ds.priors.origin.builtFrom) || null;
+  if (builtFrom && builtFrom.length) {
+    html += "<details class='srcs'><summary>先验来历（built_from · " + builtFrom.length + " 项）</summary><ul>" +
+      builtFrom.map(s => "<li>" + esc(s) + "</li>").join("") + "</ul></details>";
+  }
+  el.innerHTML = html;
+  lightUp(el);
+}
+
+/* ============================================================
+   路由 / 加载弹窗 / 拖拽 / 初始化
+   ============================================================ */
+function switchView(name) {
+  S.view = name;
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === name ? "true" : "false"));
+  DATASETS_VIEWS.forEach(v => { $("#" + v).hidden = v !== "v-" + name; });
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  const el = $("#v-" + name);
+  el.classList.remove("view"); void el.offsetWidth; el.classList.add("view"); // 重放入场
+  lightUp(el);
+}
+const DATASETS_VIEWS = ["v-overview", "v-timeline", "v-funnel", "v-detail", "v-priors"];
+function updateTabBadges() {
+  const nd = $("#tabNDetail"), np = $("#tabNPriors");
+  if (S.ds.telemetry.rows.length) { nd.hidden = false; nd.textContent = fmtInt(S.ds.telemetry.rows.length); }
+  else nd.hidden = true;
+  const n = S.ds.priors.rows.filter(e => e.review === "approved").length;
+  if (n) { np.hidden = false; np.textContent = String(n); }
+  else np.hidden = true;
+}
+function renderAll() {
+  S.D = derive();
+  S.D.recsDesc = null;
+  renderOrigin();
+  renderOverview();
+  renderTimeline();
+  renderFunnel();
+  renderDetail();
+  renderPriors();
+  updateTabBadges();
+}
+
+/* ---------- 加载弹窗 ---------- */
+function renderZones() {
+  const grid = $("#zoneGrid");
+  grid.innerHTML = DATASETS.map(d => {
+    const o = S.ds[d.key].origin;
+    const status = o
+      ? "<span class='zs ok'>已加载 " + fmtInt(o.count) + " 条 · " + esc(o.kind === "baked" ? "内嵌快照" : o.label) + (o.bad ? " · 坏行 " + o.bad : "") + "</span>"
+      : "<span class='zs'>未加载</span>";
+    return "<button class='zone' data-zone='" + d.key + "' title='点击选择 " + esc(d.file) + "'>" +
+      "<span class='zn'>" + esc(d.name) + "</span>" +
+      "<span class='zf'>" + esc(d.file) + "</span>" +
+      status +
+      "<div class='muted' style='font-size:11px;margin-top:2px'>" + esc(d.hint) + "</div></button>";
+  }).join("");
+  $$(".zone", grid).forEach(z => {
+    z.addEventListener("click", () => pickFor(z.dataset.zone));
+    z.addEventListener("dragover", ev => { ev.preventDefault(); z.classList.add("over"); });
+    z.addEventListener("dragleave", () => z.classList.remove("over"));
+    z.addEventListener("drop", ev => {
+      ev.preventDefault(); z.classList.remove("over");
+      handleFiles(ev.dataTransfer.files);
+    });
+  });
+}
+let pendingZone = null;
+function pickFor(key) {
+  pendingZone = key;
+  const inp = $("#fileOne");
+  inp.value = "";
+  inp.click();
+}
+function openModal() {
+  renderZones();
+  $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeModal() {
+  $("#modal").hidden = true;
+  document.body.style.overflow = "";
+}
+window.openModal = openModal;
+
+/* ---------- 全页拖拽 ---------- */
+let dndDepth = 0;
+function bindDnd() {
+  const veil = $("#dndVeil");
+  document.addEventListener("dragenter", ev => {
+    if (!ev.dataTransfer || Array.from(ev.dataTransfer.types || []).indexOf("Files") < 0) return;
+    ev.preventDefault();
+    dndDepth++;
+    veil.hidden = false;
+  });
+  document.addEventListener("dragover", ev => { if (!veil.hidden) ev.preventDefault(); });
+  document.addEventListener("dragleave", ev => {
+    dndDepth = Math.max(0, dndDepth - 1);
+    if (dndDepth === 0) veil.hidden = true;
+  });
+  document.addEventListener("drop", ev => {
+    if (veil.hidden) return;
+    ev.preventDefault();
+    dndDepth = 0;
+    veil.hidden = true;
+    handleFiles(ev.dataTransfer.files);
+  });
+}
+
+/* ---------- 初始化 ---------- */
+function init() {
+  // 顶栏 tab
+  $$(".tab").forEach(t => t.addEventListener("click", () => switchView(t.dataset.view)));
+  // 加载按钮
+  $("#btnLoad").addEventListener("click", openModal);
+  $("#btnClose").addEventListener("click", closeModal);
+  $("#btnClear").addEventListener("click", () => { clearAll(); renderZones(); });
+  $("#btnRestore").addEventListener("click", () => { restoreBaked(); renderZones(); });
+  $("#btnPickMany").addEventListener("click", () => { const i = $("#fileMany"); i.value = ""; i.click(); });
+  $("#modal").addEventListener("click", ev => { if (ev.target === $("#modal")) closeModal(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#modal").hidden) closeModal(); });
+  // 文件选择
+  $("#fileOne").addEventListener("change", ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const key = pendingZone || classifyFile(f.name);
+    if (!key) { toast("无法识别文件名：" + f.name, "err"); return; }
+    const reader = new FileReader();
+    reader.onload = () => ingestFile(key, reader.result, f.name);
+    reader.onerror = () => toast("读取失败：" + f.name, "err");
+    reader.readAsText(f);
+  });
+  $("#fileMany").addEventListener("change", ev => { handleFiles(ev.target.files); });
+  bindDnd();
+  // tooltip（事件委托）
+  const tip = document.createElement("div");
+  tip.id = "tip";
+  tip.style.cssText = "position:fixed;z-index:300;background:var(--panel3);border:1px solid var(--border2);color:var(--text);font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;max-width:280px;box-shadow:0 6px 24px rgba(0,0,0,.4)";
+  document.body.appendChild(tip);
+  let tipTarget = null;
+  document.addEventListener("mouseover", ev => {
+    const t = ev.target.closest ? ev.target.closest("[data-tip]") : null;
+    if (t === tipTarget) return;
+    tipTarget = t;
+    if (!t) { tip.style.opacity = "0"; return; }
+    tip.textContent = t.dataset.tip;
+    tip.style.opacity = "1";
+    const r = t.getBoundingClientRect();
+    let x = r.left + r.width / 2 - tip.offsetWidth / 2;
+    x = Math.max(8, Math.min(x, window.innerWidth - tip.offsetWidth - 8));
+    let y = r.top - tip.offsetHeight - 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  });
+  document.addEventListener("scroll", () => { tip.style.opacity = "0"; tipTarget = null; }, true);
+  // 初始数据：内嵌快照优先，无则空态
+  loadBaked();
+  const h = location.hash.replace("#", "");
+  const startView = DATASETS_VIEWS.indexOf("v-" + h) >= 0 ? h : "overview";
+  renderAll();
+  switchView(startView);
+}
+// 全局兜底：脚本异常不白屏（数据显示在横幅里，可刷新/重载）
+window.addEventListener("error", ev => {
+  try {
+    showBanner("err", "页面脚本异常：" + esc(ev.message || "未知错误") + " —— 数据不受影响，可刷新重试。");
+  } catch (e) { /* 兜底的兜底 */ }
+});
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+</script>
+</body>
+</html>
