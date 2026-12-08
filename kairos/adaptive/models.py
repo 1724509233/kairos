@@ -30,7 +30,7 @@ ACTION_LABELS: dict[Action, str] = {
 SOURCE_LABELS: dict[str, str] = {
     "explicit_intent": "显式意图",
     "schedule_breakpoint": "日程/任务断点",
-    "rhythm_deviation": "节律偏离",
+    "rhythm_deviation": "作息偏移",
     "emotion_baseline": "情绪基线偏离",
     "incoming_signal": "待响应信号",
     "ambient_signal": "环境信号",

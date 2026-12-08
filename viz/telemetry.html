@@ -156,16 +156,21 @@ main{max-width:1280px;margin:0 auto;padding:6px 20px 40px}
 .metric .v.dim{color:var(--faint)}
 .metric .s{font-size:11px;color:var(--faint);margin-top:1px}
 
-/* ---------- 分布条 ---------- */
-.dist-row{display:grid;grid-template-columns:110px 1fr 84px;gap:10px;align-items:center;padding:5px 0}
-.dist-row .name{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:7px;min-width:0}
-.dist-row .name .sw{width:9px;height:9px;border-radius:3px;flex:none}
-.dist-row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dist-track{height:10px;background:var(--panel3);border-radius:5px;overflow:hidden}
-.dist-fill{height:100%;border-radius:5px;width:0;transition:width .5s cubic-bezier(.22,.8,.3,1)}
-.dist-row .num{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dist-row .num b{color:var(--text);font-weight:600}
-.lit .dist-fill{width:var(--w)}
+/* ---------- 分布：构成读法 ----------
+   不是逐行进度条：单条堆叠分段条（一根条按各类目占比分段）＋计数图例。
+   读的是「由什么构成」；计数与百分比都保留在图例里。 */
+.comp-cap{font-size:11px;color:var(--faint);margin-bottom:6px}
+.comp-cap b{font-family:var(--mono);color:var(--muted);font-weight:600}
+.comp-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--panel3);margin-bottom:12px}
+.comp-seg{display:block;height:100%;width:0;transition:width .5s cubic-bezier(.22,.8,.3,1)}
+.comp-seg:hover{filter:brightness(1.18)}
+.lit .comp-seg{width:var(--w)}
+.comp-legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 16px;font-size:12.5px}
+.comp-item{display:flex;align-items:center;gap:7px;min-width:0;color:var(--text2)}
+.comp-item .sw{width:9px;height:9px;border-radius:3px;flex:none}
+.comp-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp-item .ct{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.comp-item .ct b{color:var(--text);font-weight:600}
 .stage-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--panel3);margin:6px 0 10px}
 .stage-bar i{display:block;height:100%;transition:width .5s cubic-bezier(.22,.8,.3,1);width:0}
 .lit .stage-bar i{width:var(--w)}
@@ -317,11 +322,8 @@ main{max-width:1280px;margin:0 auto;padding:6px 20px 40px}
 .pr-gap{color:var(--warn);font-size:13px}
 .pr-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--faint)}
 .pr-foot .meta{font-family:var(--mono)}
-.fresh{display:flex;align-items:center;gap:7px}
-.fresh .track{width:90px;height:6px;background:var(--panel3);border-radius:3px;overflow:hidden}
-.fresh .fill{height:100%;width:0;border-radius:3px;transition:width .5s ease}
-.lit .fresh .fill{width:var(--w)}
-.fresh .pct{font-family:var(--mono);color:var(--muted)}
+/* 新鲜度＝衰减权重（0.5^(age/半衰期)），不是进度：语义徽章＋数字权重表达 */
+.badge .fw{font-family:var(--mono);font-weight:700;margin-left:3px}
 .pr-table{width:100%;border-collapse:collapse;font-size:13px}
 .pr-table th{font-size:11px;color:var(--faint);text-align:left;font-weight:500;letter-spacing:.06em;padding:6px 10px;border-bottom:1px solid var(--border)}
 .pr-table td{padding:7px 10px;border-bottom:1px solid rgba(33,42,58,.55);color:var(--text2);vertical-align:top}
@@ -619,7 +621,7 @@ const ACTION_ORDER = ["speak", "probe", "delay", "downgrade", "silence", "trigge
 const SOURCE_LABELS = {
   explicit_intent: "显式意图",
   schedule_breakpoint: "日程/任务断点",
-  rhythm_deviation: "节律偏离",
+  rhythm_deviation: "作息偏移",
   emotion_baseline: "情绪基线偏离",
   incoming_signal: "待响应信号",
   ambient_signal: "环境信号",
@@ -660,7 +662,7 @@ const ACTION_PLAIN = {
 const SOURCE_PLAIN = {
   explicit_intent:    "你主动求助/提醒——最该响应",
   schedule_breakpoint:"任务/日程断点——活儿告一段落，说话更顺",
-  rhythm_deviation:   "你的活动节律偏离了基线（可能状态变了）",
+  rhythm_deviation:   "你的活动作息偏离了平时基线（可能状态变了）",
   emotion_baseline:   "情绪基线偏离（降权通道，噪声最大）",
   incoming_signal:    "领导/HR/家人的消息在等你回应",
   ambient_signal:     "环境里的低优先级信号",
@@ -755,6 +757,11 @@ function fmtAgo(ts) {
   if (h < 48) return h + " 小时前";
   return Math.round(h / 24) + " 天前";
 }
+// 通道名：一律以当前 SOURCE_LABELS 为准（同一通道只有一个名字，改名不漂移；
+// 旧记录里存的 source_label 只作未知通道的回退——避免新旧标签同屏混显）
+function srcName(r) { return SOURCE_LABELS[r.source] || r.source_label || r.source || "?"; }
+// 复发签名：标签按当前映射归一——新旧记录、新旧修正跨通道改名也能匹配上
+function srcSig(source, storedLabel) { return source + "|" + (SOURCE_LABELS[source] || storedLabel || source); }
 let toastTimer = null;
 function toast(msg, type) {
   const el = $("#toast");
@@ -993,16 +1000,16 @@ function derive() {
   let recurrenceRate = null;
   if (corr.length) {
     const sigByCid = new Map();
-    for (const r of recs) if (r.candidate_id && r.source != null) sigByCid.set(r.candidate_id, r.source + "|" + (r.source_label || r.source));
+    for (const r of recs) if (r.candidate_id && r.source != null) sigByCid.set(r.candidate_id, srcSig(r.source, r.source_label));
     let recurring = 0;
     for (const c of corr) {
-      let sig = (typeof c.source === "string" && typeof c.label === "string") ? c.source + "|" + c.label : sigByCid.get(c.candidate_id);
+      let sig = (typeof c.source === "string" && typeof c.label === "string") ? srcSig(c.source, c.label) : sigByCid.get(c.candidate_id);
       if (!sig) continue;
       const t0 = tsDate(c.ts);
       if (!t0) continue;
       const horizon = t0.getTime() + 7 * 864e5;
       if (recs.some(r => {
-        const rs = r.source != null ? r.source + "|" + (r.source_label || r.source) : null;
+        const rs = r.source != null ? srcSig(r.source, r.source_label) : null;
         const t = tsDate(r.timestamp);
         return rs === sig && t && t > t0 && t <= new Date(horizon);
       })) recurring++;
@@ -1170,27 +1177,33 @@ function actionLabel(a, r) {
   if (r && r.action_label) return r.action_label;
   return ACTION_META[a] ? ACTION_META[a].label : (a || "?");
 }
-function distRows(counts, labelOf, colorOf, total) {
+// 分布＝构成：单条堆叠分段条（一根条按各类目占比分段）＋计数图例。
+// 不是逐行进度条——读的是「由什么构成」；计数与百分比都保留在图例里。
+function compRows(counts, labelOf, colorOf, total) {
   const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(1, ...entries.map(e => e[1]));
-  let html = "";
+  if (!entries.length || !total) return "<div class='muted' style='font-size:13px;padding:8px 0'>（无数据）</div>";
+  let bar = "", legend = "";
   for (const [k, n] of entries) {
-    const w = (n / max * 100).toFixed(1) + "%";
-    html += "<div class='dist-row lit-pending'><div class='name'><span class='sw' style='background:" + colorOf(k) + "'></span><span>" + esc(labelOf(k)) + "</span></div>" +
-      "<div class='dist-track'><i class='dist-fill' style='--w:" + w + ";background:" + colorOf(k) + "'></i></div>" +
-      "<div class='num'><b>" + fmtInt(n) + "</b> · " + fmtPct(total ? n / total : null) + "</div></div>";
+    const pct = n / total;
+    const tip = labelOf(k) + " · " + fmtInt(n) + " 条（" + fmtPct(pct) + "）";
+    bar += "<i class='comp-seg' style='--w:" + (pct * 100).toFixed(1) + "%;background:" + colorOf(k) + "' data-tip='" + esc(tip) + "'></i>";
+    legend += "<div class='comp-item'><span class='sw' style='background:" + colorOf(k) + "'></span>" +
+      "<span class='nm'>" + esc(labelOf(k)) + "</span>" +
+      "<span class='ct'><b>" + fmtInt(n) + "</b> · " + fmtPct(pct) + "</span></div>";
   }
-  return html || "<div class='muted' style='font-size:13px;padding:8px 0'>（无数据）</div>";
+  return "<div class='comp-cap'>共 <b>" + fmtInt(total) + "</b> 条 · 每段＝该类目占比</div>" +
+    "<div class='comp-bar' aria-hidden='true'>" + bar + "</div>" +
+    "<div class='comp-legend'>" + legend + "</div>";
 }
 function actionDistPanel(D) {
   const total = S.ds.telemetry.rows.length;
   return "<div class='panel lit-pending'><h3><span class='tt'>动作分布</span><span class='sub'>全部记录（含触发抑制）——同每日归纳口径</span></h3>" +
-    distRows(D.byAction, k => actionLabel(k), actionColor, total) + "</div>";
+    compRows(D.byAction, k => actionLabel(k), actionColor, total) + "</div>";
 }
 function sourceDistPanel(D) {
   const total = S.ds.telemetry.rows.length;
   return "<div class='panel lit-pending'><h3><span class='tt'>来源分布</span><span class='sub'>触发通道（SOURCE_LABELS）</span></h3>" +
-    distRows(D.bySource, k => SOURCE_LABELS[k] || k, k => sourceColor(k), total) + "</div>";
+    compRows(D.bySource, k => SOURCE_LABELS[k] || k, k => sourceColor(k), total) + "</div>";
 }
 const SOURCE_COLORS = ["var(--c-delay)", "var(--c-probe)", "var(--c-downgrade)", "var(--c-speak)", "var(--c-silence)", "var(--c-expiry)"];
 function sourceColor(k) {
@@ -1715,9 +1728,9 @@ function breakdownHtml(rec, first, P, sp) {
     return `<div class="muted" style="font-size:12px">缺拆解所需的强度/专注数据——无法按 judge.py 口径重算。</div>`;
   }
   const F = P.formula;
-  const srcName = rec.source_label || SOURCE_LABELS[rec.source] || rec.source || "?";
+  const src = srcName(rec);
   let h = "";
-  h += `<div class="bd-line"><span class="bk">收益</span><span class="bv">通道权重 <b>${fmtNum(sp.w)}</b>（${esc(srcName)}）× 强度 <b>${fmtNum(sp.strength)}</b> × 紧迫度 <b>${fmtNum(sp.urgency)}</b> ≈ <b class="hl">${fmtNum(sp.benefit)}</b></span></div>`;
+  h += `<div class="bd-line"><span class="bk">收益</span><span class="bv">通道权重 <b>${fmtNum(sp.w)}</b>（${esc(src)}）× 强度 <b>${fmtNum(sp.strength)}</b> × 紧迫度 <b>${fmtNum(sp.urgency)}</b> ≈ <b class="hl">${fmtNum(sp.benefit)}</b></span></div>`;
   if (sp.atBp) {
     h += `<div class="bd-line sub"><span class="bk">└ 紧迫度</span><span class="bv">断点加成 ×${fmtNum(F.breakpoint_mult)}（任务断点处开口更顺）× 老化加成 ×${fmtNum(sp.aging)}（等了 ${fmtMin(sp.ageMin)} 分钟，+${Math.round(F.aging_rate * 1000) / 10}%/分钟，封顶 ×${fmtNum(F.aging_cap)}）</span></div>`;
   } else {
@@ -1772,7 +1785,7 @@ function upgradeHtml(rec, up, P) {
 
 // 抑制记录：为什么没进决策（冷却拦下，本应 fire）
 function suppressionBullets(r) {
-  const src = r.source_label || SOURCE_LABELS[r.source] || r.source || "?";
+  const src = srcName(r);
   const li = [];
   li.push(`信号达到了触发条件：通道 <b>${esc(src)}</b>${isNum(r.strength) ? `，强度 <b>${fmtNum(r.strength)}</b>` : ""} —— 「本应 fire」。`);
   li.push(`但同通道最近刚触发过 → 被冷却拦下（原因：<b>${esc(r.reason || "冷却抑制")}</b>）。目的：防重复打扰。`);
@@ -1796,7 +1809,7 @@ function sceneHtml(r) {
   const srcPlain = SOURCE_PLAIN[r.source];
   const ctx = (r.context && typeof r.context === "object") ? r.context : {};
   let h = `<div class="rd-sec"><div class="t">现场与信号<span class="sub">决策当时的「现场」输入</span></div>`;
-  h += kvRow("来源通道", esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") +
+  h += kvRow("来源通道", esc(srcName(r)) +
     (srcPlain ? ` <span class="muted" style="font-size:11px">— ${esc(srcPlain)}</span>` : ""));
   h += kvRow(`<span class="term" data-tip="这个信号有多强（0–1）">strength</span>`,
     (isNum(r.strength) ? `<span class="mono">${fmtNum(r.strength)}</span>` : "—") +
@@ -1886,7 +1899,7 @@ function detailFiltered() {
   if (f.source !== "all") list = list.filter(r => r.source === f.source);
   if (f.q) {
     const q = f.q.toLowerCase();
-    list = list.filter(r => [r.candidate_id, r.reason, r.source_label, r.source, r.action_label, r.action, r.vetoed_by]
+    list = list.filter(r => [r.candidate_id, r.reason, r.source_label, SOURCE_LABELS[r.source], r.source, r.action_label, r.action, r.vetoed_by]
       .some(x => typeof x === "string" && x.toLowerCase().includes(q)));
   }
   return list;
@@ -1950,7 +1963,7 @@ function recRow(r) {
   const open = S.detail.expanded === r.candidate_id + "@" + r.timestamp;
   return "<div class='rec" + (open ? " open" : "") + "' data-cid='" + esc(r.candidate_id) + "' data-ts='" + esc(r.timestamp) + "' tabindex='0' role='button' aria-expanded='" + open + "'>" +
     "<span class='c-time'>" + esc(fmtTime(r.timestamp)) + (r.reeval ? " <span title='断点重评' style='color:var(--c-delay)'>↻</span>" : "") + "</span>" +
-    "<span class='c-src'>" + esc(r.source_label || SOURCE_LABELS[r.source] || r.source || "?") + "</span>" +
+    "<span class='c-src'>" + esc(srcName(r)) + "</span>" +
     "<span><span class='badge act' style='color:" + actionColor(a) + ";border-color:" + actionColor(a) + "55'><span class='sw' style='background:" + actionColor(a) + "'></span>" + esc(actionLabel(a, r)) + "</span></span>" +
     "<span class='c-score'>" + score + "</span>" +
     "<span class='c-conf'>" + conf + "</span>" +
@@ -2128,11 +2141,14 @@ function priorValueHtml(e) {
   }
   return "<div class='pr-val'>" + esc(String(v == null ? "" : v)) + "</div>";
 }
-function freshBar(f) {
-  if (f.weight == null) return "<span class='fresh'><span class='pct'>新鲜度 —（as_of 不可解析）</span></span>";
-  const w = Math.round(f.weight * 100);
-  const color = f.weight >= 0.75 ? "var(--good)" : f.weight >= 0.4 ? "var(--warn)" : "var(--bad)";
-  return "<span class='fresh'><span class='muted'>新鲜度</span><span class='track'><i class='fill' style='--w:" + w + "%;background:" + color + "'></i></span><span class='pct'>" + w + "%</span></span>";
+// 新鲜度＝衰减权重（0.5^(age/半衰期)），不是进度：语义徽章＋数字权重。
+// 时间上下文（N 天前／半衰期 N 天）在 pr-foot 的 meta 里，这里只给「状态＋权重」。
+function freshChip(f) {
+  if (f.weight == null) return "<span class='badge dim' data-tip='as_of 不可解析，无法计算衰减权重'>新鲜度 —</span>";
+  const w = f.weight;
+  const band = w >= 0.75 ? ["good", "新鲜"] : w >= 0.4 ? ["warn", "老化"] : ["bad", "衰减"];
+  return "<span class='badge " + band[0] + "' data-tip='衰减权重＝0.5^(age/半衰期)：≥0.75 新鲜 · 0.4–0.75 老化 · <0.4 衰减；超过 2×半衰期建议重蒸馏'>" +
+    band[1] + " · 权重<b class='fw'>" + fmt2(w) + "</b></span>";
 }
 function renderPriors() {
   const el = $("#v-priors");
@@ -2159,7 +2175,7 @@ function renderPriors() {
   if (priors.length) {
     html += "<div class='sec-title'>生效先验<span class='hint'>user_priors.json · 新鲜度按当前时间计算（store.effective 口径：0.5^(age/半衰期)）</span></div>";
     for (const { e, age, weight, stale } of D.priorsFresh) {
-      html += "<div class='panel pr-card lit-pending'><div class='pr-head'>" +
+      html += "<div class='panel pr-card'><div class='pr-head'>" +
         "<span class='pr-key'>" + esc(e.key || "?") + "</span>" +
         "<span class='badge dim'>" + esc(LAYER_LABELS[e.layer] || e.layer || "?") + "</span>" +
         "<span class='badge dim'>" + esc(KIND_LABELS[e.kind] || e.kind || "?") + "</span>" +
@@ -2169,7 +2185,7 @@ function renderPriors() {
         "<div class='pr-foot'>" +
         "<span class='meta'>as_of " + esc(e.as_of || "?") + (age != null ? "（约 " + Math.round(age) + " 天前）" : "") + "</span>" +
         "<span class='meta'>半衰期 " + esc(String(e.half_life_days == null ? "?" : e.half_life_days)) + " 天</span>" +
-        freshBar({ weight, stale }) +
+        freshChip({ weight }) +
         (e.source_ref ? "<span class='meta' style='overflow-wrap:anywhere'>来历 " + esc(e.source_ref) + "</span>" : "") +
         "</div></div>";
     }
